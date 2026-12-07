@@ -1,0 +1,43 @@
+name: Release
+
+# Pending changesets open (or update) a "Version packages" pull request. Merging it publishes the
+# new versions to GitHub Packages.
+on:
+  push:
+    branches: [main]
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+          registry-url: https://npm.pkg.github.com
+          scope: "@kuameh"
+      - run: pnpm install --frozen-lockfile
+      # A release never runs without the private-name guard: with the flag, a missing list fails.
+      - run: pnpm lint && pnpm typecheck && pnpm test && pnpm build
+        env:
+          GRIDWORKS_PRIVATE_NAMES: ${{ secrets.GRIDWORKS_PRIVATE_NAMES }}
+          GRIDWORKS_REQUIRE_PRIVATE_NAMES: "1"
+      - uses: changesets/action@v2
+        with:
+          version-script: pnpm changeset version
+          publish-script: pnpm changeset publish
+          pr-title: "Version packages"
+          commit-message: "Version packages"
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
