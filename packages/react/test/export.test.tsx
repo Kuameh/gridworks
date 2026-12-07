@@ -1,6 +1,7 @@
 import { columnMeta, defineColumns, runExport } from "@kuameh/gridworks-core";
 import { render, renderHook, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import axe from "axe-core";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import {
@@ -107,7 +108,12 @@ describe("ExportDialog", () => {
         .getAllByRole("listitem")
         .map((li) => li.textContent?.replace(/^\d+/, "")),
     ).toEqual(["Total", "Order"]);
+    expect(within(dialog).getByRole("list", { name: "Steps" })).toHaveTextContent("1Columns2Format3Download");
+    await user.click(within(dialog).getByRole("button", { name: "Next" }));
+    expect(within(dialog).getByRole("heading", { name: "Format" })).toBeTruthy();
     await user.click(within(dialog).getByRole("radio", { name: /CSV/ }));
+    await user.click(within(dialog).getByRole("button", { name: "Next" }));
+    expect(within(dialog).getByText("Total, Order")).toBeTruthy();
     await user.click(within(dialog).getByRole("button", { name: "Export 12 rows" }));
     await waitFor(() => expect(save).toHaveBeenCalled());
     expect(fetcher.mock.calls[0]?.[0]).toMatchObject({ format: "csv", columns: ["total", "id"] });
@@ -132,12 +138,54 @@ describe("ExportDialog", () => {
     await user.click(screen.getByRole("button", { name: "Export" }));
     await user.click(screen.getByRole("menuitem", { name: /Choose columns/ }));
     const dialog = screen.getByRole("dialog", { name: "Export orders" });
+    await user.click(within(dialog).getByRole("button", { name: "Next" }));
+    await user.click(within(dialog).getByRole("button", { name: "Next" }));
     await user.click(within(dialog).getByRole("button", { name: "Export 12 rows" }));
     const alert = await within(dialog).findByRole("alert");
     expect(alert).toHaveTextContent("The export didn't download");
     expect(alert).toHaveTextContent("That's more rows than one file can hold.");
     expect(alert).toHaveTextContent("rows: 250000");
     expect(alert).toHaveTextContent("limit: 100000");
+  });
+});
+
+function WithPresets({ fetcher, save }: { fetcher: ExportFetcher; save: (f: SavedExport) => void }) {
+  const [storage] = useState(() => memoryStorage());
+  const exporter = useTableExport({ fetcher, save });
+  return (
+    <ExportDialog
+      open
+      onOpenChange={() => undefined}
+      exporter={exporter}
+      columns={META.columns}
+      initial={["id"]}
+      noun={META.noun}
+      rows={12}
+      presets={META.presets}
+      storage={storage}
+    />
+  );
+}
+
+describe("ExportDialog steps", () => {
+  it("starts from a preset, goes back and forward, and exports the preset", async () => {
+    const user = userEvent.setup();
+    const fetcher = vi.fn(localFetcher);
+    const save = vi.fn();
+    render(<WithPresets fetcher={fetcher} save={save} />);
+    const dialog = screen.getByRole("dialog", { name: "Export orders" });
+    const a11y = await axe.run(dialog, { rules: { "color-contrast": { enabled: false } } });
+    expect(a11y.violations.map((v) => v.id)).toEqual([]);
+    await user.click(within(dialog).getByRole("radio", { name: /Everything/ }));
+    expect(within(dialog).queryByRole("searchbox", { name: "Find a column" })).toBeNull();
+    await user.click(within(dialog).getByRole("button", { name: "Next" }));
+    await user.click(within(dialog).getByRole("button", { name: "Back" }));
+    expect(within(dialog).getByRole("radio", { name: /Everything/ })).toBeChecked();
+    await user.click(within(dialog).getByRole("button", { name: "Next" }));
+    await user.click(within(dialog).getByRole("button", { name: "Next" }));
+    await user.click(within(dialog).getByRole("button", { name: "Export 12 rows" }));
+    await waitFor(() => expect(save).toHaveBeenCalled());
+    expect(fetcher.mock.calls[0]?.[0]).toMatchObject({ preset: "everything", format: "xlsx" });
   });
 });
 

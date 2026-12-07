@@ -87,72 +87,10 @@ type TriggerProps = {
   ref: RefObject<HTMLButtonElement | null>;
   "aria-expanded": boolean;
   "aria-controls": string;
-  "aria-haspopup": "dialog" | "menu";
+  "aria-haspopup": "menu";
   onClick: () => void;
   onKeyDown?: (e: ReactKeyboardEvent<HTMLButtonElement>) => void;
 };
-
-/**
- * A button that opens a panel under it (non-modal). Focus moves into the panel on open and back to
- * the button on Escape. The panel is a labelled `dialog` region.
- */
-export function Popover({
-  trigger,
-  label,
-  children,
-  className,
-  align = "end",
-}: {
-  trigger: (props: TriggerProps) => ReactNode;
-  /** The panel's accessible name. */
-  label: string;
-  children: ReactNode | ((close: () => void) => ReactNode);
-  className?: string;
-  align?: "start" | "end";
-}) {
-  const [open, setOpen] = useState(false);
-  const id = useId();
-  const button = useRef<HTMLButtonElement>(null);
-  const panel = useRef<HTMLDivElement>(null);
-  const refs = useRef([button, panel]).current;
-  const close = useCallback((returnFocus: boolean) => {
-    setOpen(false);
-    if (returnFocus) button.current?.focus();
-  }, []);
-  useDismiss(open, refs, close);
-  useEffect(() => {
-    if (!open) return;
-    const first = panel.current?.querySelector<HTMLElement>(
-      "input, button:not([disabled]), [tabindex]:not([tabindex='-1'])",
-    );
-    (first ?? panel.current)?.focus();
-  }, [open]);
-  return (
-    <span className="gw-anchor" data-part="anchor">
-      {trigger({
-        ref: button,
-        "aria-expanded": open,
-        "aria-controls": id,
-        "aria-haspopup": "dialog",
-        onClick: () => setOpen((o) => !o),
-      })}
-      {open && (
-        <div
-          ref={panel}
-          id={id}
-          role="dialog"
-          aria-label={label}
-          tabIndex={-1}
-          className={cx("gw-popover", className)}
-          data-part="popover"
-          data-align={align}
-        >
-          {typeof children === "function" ? children(() => close(true)) : children}
-        </div>
-      )}
-    </span>
-  );
-}
 
 export type MenuItem =
   | {
@@ -318,8 +256,9 @@ export function Menu({
 }
 
 /**
- * A modal dialog on the native `<dialog>` element: the browser traps focus, makes the page behind
- * it inert, and closes it on Escape. Focus returns to whatever opened it.
+ * A centred modal on the native `<dialog>` element: the browser traps focus and makes the page
+ * behind it inert; Escape closes it and focus returns to whatever opened it. On narrow screens the
+ * styles turn it into a bottom sheet. Gridworks has no side drawers.
  */
 export function Dialog({
   open,
@@ -328,6 +267,7 @@ export function Dialog({
   description,
   children,
   footer,
+  steps,
   className,
   closeLabel = "Close",
   closeIcon,
@@ -338,6 +278,8 @@ export function Dialog({
   description?: ReactNode;
   children: ReactNode;
   footer?: ReactNode;
+  /** A step indicator under the title, for a flow in phases. */
+  steps?: ReactNode;
   className?: string;
   closeLabel?: string;
   closeIcon?: ReactNode;
@@ -364,9 +306,17 @@ export function Dialog({
       ref={ref}
       className={cx("gw-dialog", className)}
       data-part="dialog"
+      aria-modal="true"
       aria-labelledby={titleId}
       aria-describedby={description ? descId : undefined}
       onCancel={(e) => {
+        e.preventDefault();
+        onOpenChange(false);
+      }}
+      onKeyDown={(e) => {
+        if (e.key !== "Escape") return;
+        // A menu or other control inside handles its own Escape first.
+        if (e.defaultPrevented) return;
         e.preventDefault();
         onOpenChange(false);
       }}
@@ -382,6 +332,7 @@ export function Dialog({
                 {description}
               </p>
             )}
+            {steps}
             <Button
               variant="ghost"
               className="gw-dialog-close"
@@ -402,5 +353,34 @@ export function Dialog({
         </div>
       )}
     </dialog>
+  );
+}
+
+/** "Step 2 of 3" with the step names: where a stepped modal is. */
+export function Steps({
+  steps,
+  current,
+  label,
+}: {
+  steps: readonly string[];
+  current: number;
+  label: string;
+}) {
+  return (
+    <ol className="gw-steps" data-part="steps" aria-label={label}>
+      {steps.map((name, i) => (
+        <li
+          key={name}
+          className="gw-step"
+          data-state={i < current ? "done" : i === current ? "current" : "next"}
+          aria-current={i === current ? "step" : undefined}
+        >
+          <span className="gw-step-number" aria-hidden="true">
+            {i + 1}
+          </span>
+          <span className="gw-step-name">{name}</span>
+        </li>
+      ))}
+    </ol>
   );
 }

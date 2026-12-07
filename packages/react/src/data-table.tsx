@@ -97,6 +97,8 @@ export type DataTableProps<T> = {
   pageSizes?: number[];
   /** Server mode: rows matching across every page. */
   total?: number;
+  /** Client mode: called when the search, filters or rows change the match count (for a `ResultCount`). */
+  onResultChange?: (result: { total: number; pageIndex: number; pageCount: number }) => void;
 
   /** First load: skeleton rows. Also true while `rows` is undefined. */
   loading?: boolean;
@@ -260,6 +262,11 @@ export function DataTable<T>(props: DataTableProps<T>) {
       ...(page?.pageSize && { pageIndex: page.pageIndex, pageSize: page.pageSize }),
     });
   }, [client, rows, registry, search, filters, sorting, page?.pageIndex, page?.pageSize]);
+  const onResultChange = props.onResultChange;
+  useEffect(() => {
+    if (result)
+      onResultChange?.({ total: result.total, pageIndex: result.pageIndex, pageCount: result.pageCount });
+  }, [result, onResultChange]);
   const shownRows = client ? result?.rows : rows;
   const total = client ? result?.total : (props.total ?? rows?.length);
   const state: "error" | "loading" | "empty" | "rows" =
@@ -509,7 +516,9 @@ export function DataTable<T>(props: DataTableProps<T>) {
     if (!cellEl) return;
     const r = Number(cellEl.dataset.row);
     const c = Number(cellEl.dataset.col);
-    if (e.target !== cellEl) {
+    // A click on a row's checkbox leaves focus on it: treat keys there as keys on its cell.
+    if ((e.target as HTMLElement).hasAttribute("data-gw-cell-control")) cellEl.focus();
+    else if (e.target !== cellEl) {
       // Inside a cell's own controls: Escape (or F2) goes back to the cell; everything else is theirs.
       if (e.key === "Escape" || e.key === "F2") {
         e.preventDefault();
@@ -657,6 +666,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
           aria-label={l.selectAllOnPage}
         >
           <Checkbox
+            data-gw-cell-control=""
             tabIndex={-1}
             aria-label={l.selectAllOnPage}
             checked={allOn}
@@ -890,6 +900,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
                             aria-selected={selected}
                           >
                             <Checkbox
+                              data-gw-cell-control=""
                               tabIndex={-1}
                               aria-label={l.selectRow(labelOf(row.original, id))}
                               checked={selected}

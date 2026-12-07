@@ -167,6 +167,17 @@ describe("DataTable selection", () => {
     expect(selectedIds()).toEqual(["ORD-00002", "ORD-00003", "ORD-00004"]);
   });
 
+  it("keeps grid keys working after a checkbox is clicked", async () => {
+    const user = userEvent.setup();
+    render(<Table />);
+    await user.click(screen.getByRole("checkbox", { name: "Select ORD-00002" }));
+    expect(selectedIds()).toEqual(["ORD-00002"]);
+    await user.keyboard(" ");
+    expect(selectedIds()).toEqual([]);
+    await user.keyboard("{Control>}{End}{/Control}");
+    expect(focusedCell()).toEqual({ r: 4, c: 6 });
+  });
+
   it("toggles with Space, extends with Shift+Space and selects the page with Ctrl+A", async () => {
     const user = userEvent.setup();
     render(<Table />);

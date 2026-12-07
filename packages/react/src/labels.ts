@@ -38,6 +38,9 @@ export type Labels = {
   onlyThisPage: string;
   // View menu
   view: string;
+  viewTitle: string;
+  viewDescription: string;
+  done: string;
   viewMenuLabel: (hidden: number) => string;
   columns: string;
   reorderHint: string;
@@ -87,6 +90,18 @@ export type Labels = {
   exportFailed: string;
   close: string;
   template: string;
+  steps: string;
+  stepColumns: string;
+  stepFormat: string;
+  stepDownload: string;
+  back: string;
+  next: string;
+  pickColumns: string;
+  pickColumnsHint: string;
+  whatToExport: string;
+  summaryRows: (rows: number | undefined, noun: [string, string]) => string;
+  summaryColumns: string;
+  summaryFormat: string;
 };
 
 const n = (x: number) => x.toLocaleString();
@@ -125,6 +140,9 @@ export const defaultLabels: Labels = {
   selectAllMatching: (total, noun) => `Select all ${n(total)} ${pick(total, noun)}`,
   onlyThisPage: "Only this page",
   view: "View",
+  viewTitle: "Table view",
+  viewDescription: "Choose the columns, their order and the row height. Changes save as you make them.",
+  done: "Done",
   viewMenuLabel: (hidden) => `View: columns, order and density${hidden ? `, ${hidden} hidden` : ""}`,
   columns: "Columns",
   reorderHint: "Drag, or Alt with Up or Down, to reorder",
@@ -176,4 +194,17 @@ export const defaultLabels: Labels = {
   exportFailed: "The export didn't download",
   close: "Close",
   template: "Template",
+  steps: "Steps",
+  stepColumns: "Columns",
+  stepFormat: "Format",
+  stepDownload: "Download",
+  back: "Back",
+  next: "Next",
+  pickColumns: "Pick columns",
+  pickColumnsHint: "Choose the columns and their order",
+  whatToExport: "What to export",
+  summaryRows: (rows, noun) =>
+    rows === undefined ? `Every matching ${noun[0]}` : `${n(rows)} ${pick(rows, noun)}`,
+  summaryColumns: "Columns",
+  summaryFormat: "Format",
 };

@@ -1,5 +1,6 @@
 import { act, render, renderHook, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import axe from "axe-core";
 import { describe, expect, it } from "vitest";
 import { clearSavedViews, memoryStorage, safeLocalStorage, useTableView, ViewMenu } from "../src";
 import { ORDER_COLUMNS } from "./fixtures";
@@ -122,12 +123,15 @@ function Harness() {
 describe("ViewMenu", () => {
   const state = () => JSON.parse(screen.getByTestId("state").textContent ?? "{}");
 
-  it("hides, reorders, pins, changes density, saves a view and closes on Escape", async () => {
+  it("opens as a modal: hides, reorders, pins, changes density, saves a view, closes on Escape", async () => {
     const user = userEvent.setup();
     render(<Harness />);
     const trigger = screen.getByRole("button", { name: /View: columns, order and density/ });
     await user.click(trigger);
-    const panel = screen.getByRole("dialog", { name: "View" });
+    const panel = screen.getByRole("dialog", { name: "Table view" });
+    expect(panel).toHaveAttribute("aria-modal", "true");
+    const a11y = await axe.run(panel, { rules: { "color-contrast": { enabled: false } } });
+    expect(a11y.violations.map((v) => v.id)).toEqual([]);
     await user.click(within(panel).getByRole("checkbox", { name: "Show City" }));
     expect(state().hidden).toEqual(["city"]);
     await user.click(within(panel).getByRole("button", { name: "Move Total up" }));
@@ -142,7 +146,7 @@ describe("ViewMenu", () => {
     await user.type(within(panel).getByRole("textbox", { name: "View name" }), "Mine{Enter}");
     expect(within(panel).getByRole("button", { name: "Mine" })).toHaveAttribute("aria-pressed", "true");
     await user.keyboard("{Escape}");
-    expect(screen.queryByRole("dialog", { name: "View" })).toBeNull();
+    expect(screen.queryByRole("dialog", { name: "Table view" })).toBeNull();
     expect(document.activeElement).toBe(trigger);
     expect(trigger).toHaveAccessibleName("View: columns, order and density, 1 hidden");
   });
