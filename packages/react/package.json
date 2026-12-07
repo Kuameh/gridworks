@@ -1,0 +1,71 @@
+{
+  "name": "@kuameh/gridworks-react",
+  "version": "0.0.0",
+  "description": "A keyboard-first React data table with saved views, column resize, reorder and pinning, virtualised rows, card mode, and CSV/Excel export menus.",
+  "license": "MIT",
+  "author": "Kuameh",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Kuameh/gridworks.git",
+    "directory": "packages/react"
+  },
+  "homepage": "https://kuameh.github.io/gridworks/",
+  "bugs": "https://github.com/Kuameh/gridworks/issues",
+  "keywords": [
+    "react",
+    "table",
+    "data-grid",
+    "datagrid",
+    "virtualized",
+    "accessible"
+  ],
+  "type": "module",
+  "sideEffects": [
+    "*.css"
+  ],
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./styles.css": "./dist/styles.css",
+    "./package.json": "./package.json"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsup && node -e \"require('node:fs').copyFileSync('src/styles.css','dist/styles.css')\"",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com",
+    "access": "public"
+  },
+  "dependencies": {
+    "@coolicons/react": "5.3.0",
+    "@kuameh/gridworks-core": "workspace:*",
+    "@tanstack/react-table": "8.21.3",
+    "@tanstack/react-virtual": "3.14.28"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@testing-library/dom": "10.4.2",
+    "@testing-library/react": "16.3.3",
+    "@testing-library/user-event": "14.6.14",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "axe-core": "4.14.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "tsup": "9.0.0",
+    "typescript": "5.9.3"
+  }
+}
