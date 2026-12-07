@@ -28,14 +28,17 @@
   ],
   "exports": {
     ".": {
+      "@kuameh/source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
     "./xlsx": {
+      "@kuameh/source": "./src/xlsx.ts",
       "types": "./dist/xlsx.d.ts",
       "import": "./dist/xlsx.js"
     },
     "./upload": {
+      "@kuameh/source": "./src/upload.ts",
       "types": "./dist/upload.d.ts",
       "import": "./dist/upload.js"
     },
