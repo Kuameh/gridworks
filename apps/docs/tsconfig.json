@@ -1,0 +1,14 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["vite/client"],
+    // Same as the Vite aliases: the docs read the packages' sources.
+    "paths": {
+      "@kuameh/gridworks-core": ["../../packages/core/src/index.ts"],
+      "@kuameh/gridworks-core/upload": ["../../packages/core/src/upload.ts"],
+      "@kuameh/gridworks-core/xlsx": ["../../packages/core/src/xlsx.ts"],
+      "@kuameh/gridworks-react": ["../../packages/react/src/index.ts"]
+    }
+  },
+  "include": ["src", "vite.config.ts"]
+}
