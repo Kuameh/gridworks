@@ -1,0 +1,6 @@
+packages:
+  - packages/*
+  - apps/*
+# Only esbuild (used by tsup and tsx) may run its install script.
+allowBuilds:
+  esbuild: true

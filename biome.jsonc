@@ -1,0 +1,89 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.6.9/schema.json",
+  "vcs": {
+    "enabled": true,
+    "clientKind": "git",
+    "useIgnoreFile": true
+  },
+  "files": {
+    "includes": [
+      "**",
+      "!**/dist",
+      "!**/node_modules",
+      "!**/CHANGELOG.md",
+      "!pnpm-lock.yaml",
+      "!templates/component"
+    ]
+  },
+  "formatter": {
+    "indentStyle": "space",
+    "indentWidth": 2,
+    "lineWidth": 110
+  },
+  "linter": {
+    "enabled": true
+  },
+  "assist": {
+    "actions": {
+      "source": {
+        "organizeImports": "on"
+      }
+    }
+  },
+  "overrides": [
+    {
+      // The data table is a WAI-ARIA grid built on a native <table>: cells take roles and a roving
+      // tabindex that static rules can't follow. The axe test in packages/react/test checks the
+      // rendered result instead.
+      "includes": ["packages/react/src/data-table.tsx"],
+      "linter": {
+        "rules": {
+          "a11y": {
+            "useSemanticElements": "off",
+            "noRedundantRoles": "off",
+            "noNoninteractiveElementToInteractiveRole": "off",
+            "noInteractiveElementToNoninteractiveRole": "off",
+            "useFocusableInteractive": "off",
+            "noAriaHiddenOnFocusable": "off",
+            "noStaticElementInteractions": "off",
+            "useAriaPropsSupportedByRole": "off"
+          }
+        }
+      }
+    },
+    {
+      // Menu items are divs with role="menuitem"/"menuitemradio" (the WAI-ARIA menu pattern).
+      "includes": ["packages/react/src/primitives.tsx"],
+      "linter": {
+        "rules": {
+          "a11y": {
+            "noStaticElementInteractions": "off",
+            "useAriaPropsSupportedByRole": "off"
+          }
+        }
+      }
+    },
+    {
+      // Labels wrap our own <Checkbox>, which renders the <input>; the rule can't see through it.
+      "includes": ["packages/react/src/**", "apps/docs/src/**"],
+      "linter": {
+        "rules": {
+          "a11y": {
+            "noLabelWithoutControl": "off"
+          }
+        }
+      }
+    },
+    {
+      // The reduced-motion block has to beat every animation and transition, whoever wrote it.
+      "includes": ["packages/react/src/styles.css"],
+      "linter": {
+        "rules": {
+          "complexity": {
+            "noImportantStyles": "off"
+          }
+        }
+      }
+    }
+  ]
+}
