@@ -1,0 +1,63 @@
+{
+  "name": "@kuameh/gridworks-core",
+  "version": "0.0.0",
+  "description": "Framework-agnostic table logic: column registries, presets, sorting and filtering, CSV and Excel export, and checked CSV/Excel upload reading.",
+  "license": "MIT",
+  "author": "Kuameh",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Kuameh/gridworks.git",
+    "directory": "packages/core"
+  },
+  "homepage": "https://kuameh.github.io/gridworks/",
+  "bugs": "https://github.com/Kuameh/gridworks/issues",
+  "keywords": [
+    "table",
+    "data-grid",
+    "csv",
+    "xlsx",
+    "export",
+    "import"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./xlsx": {
+      "types": "./dist/xlsx.d.ts",
+      "import": "./dist/xlsx.js"
+    },
+    "./upload": {
+      "types": "./dist/upload.d.ts",
+      "import": "./dist/upload.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com",
+    "access": "public"
+  },
+  "dependencies": {
+    "fflate": "0.8.3",
+    "read-excel-file": "9.3.20",
+    "write-excel-file": "4.1.1"
+  },
+  "devDependencies": {
+    "tsup": "9.0.0",
+    "typescript": "5.9.3"
+  }
+}
