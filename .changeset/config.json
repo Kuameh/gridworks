@@ -5,15 +5,8 @@
   "access": "public",
   "baseBranch": "main",
   "updateInternalDependencies": "patch",
-  "fixed": [
-    [
-      "@kuameh/gridworks-core",
-      "@kuameh/gridworks-react"
-    ]
-  ],
-  "ignore": [
-    "@kuameh/gridworks-docs"
-  ],
+  "fixed": [["@kuameh/gridworks-core", "@kuameh/gridworks-react"]],
+  "ignore": ["@kuameh/gridworks-docs"],
   "privatePackages": {
     "version": false,
     "tag": false
