@@ -45,13 +45,28 @@ const TOKENS: [string, string, string][] = [
     "Loading bars, pinned-column shadows, the dialog backdrop.",
   ],
   ["--gw-font / --gw-font-mono", "font", "Text and id columns. Default: the system font."],
+  [
+    "--gw-font-numeric",
+    "font",
+    "Number and money cells, in the grid and on cards. Unset by default: follows --gw-font.",
+  ],
+  [
+    "--gw-font-variant-numeric",
+    "font-variant-numeric",
+    "Figures in the table, cards, pager and counts. Unset by default: tabular-nums.",
+  ],
   ["--gw-font-size / -sm / -xs", "length", "Body, secondary and small text."],
   ["--gw-radius / --gw-radius-sm", "length", "The table box and popovers; buttons and inputs."],
   ["--gw-space-1 … --gw-space-6", "length", "Spacing scale: 4, 8, 12, 16, 24, 32 px."],
   ["--gw-row-compact / -comfortable / -spacious", "length", "Row height per density."],
   ["--gw-header-height / --gw-cell-padding", "length", "Header row height; inline padding of cells."],
   ["--gw-max-height", "length", "The scroll box's height before it scrolls (default 36rem)."],
-  ["--gw-control-height / --gw-touch-target", "length", "Buttons and inputs; 44px on touch screens."],
+  [
+    "--gw-control-height / --gw-touch-target",
+    "length",
+    "Buttons and inputs. On a coarse pointer every Gridworks part takes the 44px touch target, inside the table or not.",
+  ],
+  ["--gw-checkbox-size", "length", "The checkbox. Default 1rem; 1.25rem on cards."],
   ["--gw-duration / --gw-ease", "time", "Hover and open transitions. Reduced motion turns them off."],
 ];
 
@@ -122,6 +137,21 @@ export function ThemingPage() {
   --gw-border: var(--color-zinc-200);
   --gw-radius: var(--radius-lg);
 }`}</Code>
+        <p>
+          A CSS reset such as Tailwind's preflight is fine in any order: the dialog centres itself rather than
+          relying on the browser's <code>margin: auto</code>, and buttons and inputs take{" "}
+          <code>--gw-font-size</code> rather than the page's size.
+        </p>
+      </Section>
+
+      <Section title="Checkboxes">
+        <p>
+          The checkbox is the native input drawn from tokens: <code>--gw-bg</code> and{" "}
+          <code>--gw-border-strong</code> when empty, <code>--gw-accent</code> with an{" "}
+          <code>--gw-accent-fg</code> tick when checked, a dash when some rows on the page are. It follows
+          light and dark like everything else. Use it in your own toolbars with <code>{"<Checkbox />"}</code>{" "}
+          or the <code>gw-checkbox</code> class.
+        </p>
       </Section>
 
       <Section title="Try it">
@@ -218,6 +248,9 @@ export function ThemingPage() {
             ["data-pinned", "start | end", "On pinned cells."],
             ["data-selected, data-active", "boolean", "On rows and cards."],
             ["data-type, data-align", "column type, start | center | end", "On body cells."],
+            ["data-entering", "boolean", "On the root while a new page's rows fade in."],
+            ["data-side, data-align", "bottom | top, end | start", "On a menu: where it opened."],
+            ['data-part="card-content"', "", "The slot on a card that holds the built-in or custom body."],
           ]}
         />
       </Section>

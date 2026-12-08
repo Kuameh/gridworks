@@ -25,6 +25,12 @@ function People({ rows }: { rows: Person[] }) {
 }
 ```
 
-Styles are `--gw-*` custom properties; see the [Theming page](https://kuameh.github.io/gridworks/#/theming). Every string is in the `labels` prop and every icon in `icons`.
+Styles are `--gw-*` custom properties; see the [Theming page](https://kuameh.github.io/gridworks/#/theming). Every string is in the `labels` prop and every icon in `icons`. `GridworksProvider` sets labels, icons and the saved views' `scope` and `storage` for everything inside it:
+
+```tsx
+export function Providers({ user, children }: { user: User; children: ReactNode }) {
+  return <GridworksProvider scope={user.id}>{children}</GridworksProvider>;
+}
+```
 
 Docs and live examples: https://kuameh.github.io/gridworks/

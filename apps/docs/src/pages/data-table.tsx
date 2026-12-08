@@ -60,6 +60,7 @@ export function DataTablePage() {
   const [state, setState] = useState<"rows" | "loading" | "fetching" | "empty" | "error">("rows");
   const [open, setOpen] = useState<string | null>(null);
   const [expand, setExpand] = useState(false);
+  const [sizeSelect, setSizeSelect] = useState(true);
   const [width, setWidth] = useState(100);
   const [pageSize] = useState(20);
 
@@ -92,6 +93,7 @@ export function DataTablePage() {
               ]}
             />
             <Toggle label="Expandable rows" checked={expand} onChange={setExpand} />
+            <Toggle label="Rows-per-page select" checked={sizeSelect} onChange={setSizeSelect} />
             <label className="doc-select">
               <span>Container width</span>
               <input
@@ -129,7 +131,7 @@ export function DataTablePage() {
         note={
           open
             ? `Opened ${open}. Enter or a click opens a row; the row menu is reached with F2, or by clicking it.`
-            : "Shift+click a checkbox (or Shift+Space) to select a range. Drag the width slider below 640px to see cards."
+            : "Shift+click a checkbox (or Shift+Space) to select a range. Drag the width slider below 640px to see cards. A new page fades in (not with reduced motion)."
         }
       >
         <div style={{ width: `${width}%`, transition: "width 120ms" }}>
@@ -158,6 +160,7 @@ export function DataTablePage() {
             onRowActivate={(o) => setOpen(o.id)}
             activeRowId={open}
             rowActions={(o) => <RowMenu order={o} />}
+            expandedFrom="customer"
             renderExpanded={
               expand
                 ? (o) =>
@@ -174,7 +177,7 @@ export function DataTablePage() {
                 : undefined
             }
             defaultPageSize={pageSize}
-            pageSizes={[10, 20, 50]}
+            pageSizes={sizeSelect ? [10, 20, 50] : false}
           />
         </div>
       </Demo>
@@ -195,6 +198,30 @@ const columns = columnsFrom(ORDERS, {
 });`}</Code>
       </Section>
 
+      <Section title="Expanded rows">
+        <p>
+          <code>renderExpanded</code> draws a full-width row under any row it returns content for (return{" "}
+          <code>null</code> for closed rows). With <code>expandedFrom</code>, the content starts under that
+          column, so it lines up with the row's text instead of its checkbox. Turn on "Expandable rows" above
+          and open a row to see it start under Customer.
+        </p>
+        <Code>{`
+<DataTable
+  renderExpanded={(o) => (o.id === openId ? <OrderDetails order={o} /> : null)}
+  expandedFrom="customer"
+  …
+/>`}</Code>
+      </Section>
+
+      <Section title="Paging">
+        <p>
+          <code>defaultPageSize</code> pages rows in client mode; <code>pagination</code> and{" "}
+          <code>total</code> do it in server mode. <code>pageSizes</code> sets the rows-per-page choices, and{" "}
+          <code>pageSizes={"{false}"}</code> leaves the select out for a fixed page size. A new page's rows
+          fade in; in server mode the fade waits for them to arrive. Reduced motion turns it off.
+        </p>
+      </Section>
+
       <Section title="States">
         <p>
           <code>rows</code> undefined (or <code>loading</code>) draws skeleton rows the height of a page, so
@@ -213,7 +240,67 @@ const columns = columnsFrom(ORDERS, {
           window's, so a table in a side panel gets cards on a wide screen too. Pass <code>card</code> to draw
           your own, or <code>layout="grid"</code> to never switch.
         </p>
+        <p>
+          Your card goes in a slot that takes the card's spare width, so a badge at its end sits at the card's
+          end. <code>rowActions</code> are drawn at the end of each card too; pass{" "}
+          <code>cardActions={"{false}"}</code> when your card draws its own.
+        </p>
+        <CustomCards />
+        <Code>{`
+<DataTable
+  layout="cards"
+  card={(o) => (
+    <span className="order-card">
+      <span>
+        <strong>{o.customer}</strong>
+        <span>{o.id} · {formatMoney(o.total)}</span>
+      </span>
+      <StatusChip value={o.status} />
+    </span>
+  )}
+  rowActions={(o) => <RowMenu order={o} />}
+  cardActions={false}
+  …
+/>`}</Code>
       </Section>
     </Page>
+  );
+}
+
+const CARD_ROWS = ROWS.slice(0, 4);
+
+/** Cards with a custom body: the status chip sits at the card's end; the row menu is optional. */
+function CustomCards() {
+  const columns = useOrderColumns();
+  const [actions, setActions] = useState(false);
+  return (
+    <Demo
+      toolbar={<Toggle label="Row actions on cards" checked={actions} onChange={setActions} />}
+      note="The card body is your own markup. The chip sits at the end because the content slot fills the card."
+    >
+      <div className="doc-narrow">
+        <DataTable
+          caption="Orders as cards"
+          columns={columns}
+          rows={CARD_ROWS}
+          getRowId={(o) => o.id}
+          layout="cards"
+          onRowActivate={() => undefined}
+          card={(o) => (
+            <span className="doc-order-card">
+              <span className="doc-order-card-text">
+                <strong>{o.customer}</strong>
+                <span>
+                  {o.id} · {cedis(o.total)}
+                </span>
+              </span>
+              <Status value={o.status} />
+            </span>
+          )}
+          rowActions={(o) => <RowMenu order={o} />}
+          cardActions={actions}
+        />
+      </div>
+    </Demo>
   );
 }

@@ -144,6 +144,30 @@ export function ExportPage() {
         />
       </Demo>
 
+      <Section title="In a card or sheet footer">
+        <p>
+          <code>fullWidth</code> stretches the button across its container and the menu to match. Every menu
+          opens below its button unless there's more room above, so one at the bottom of a card or a bottom
+          sheet opens upward. Scroll until this card sits at the bottom of the window, then open it.
+        </p>
+        <FooterExport />
+        <p>
+          <code>trigger="icon"</code> draws the icon alone, for narrow toolbars. For a button of your own,
+          pass a function: it gets the menu button's props to spread, plus <code>pending</code>,{" "}
+          <code>disabled</code> and the <code>label</code>.
+        </p>
+        <Code>{`
+<ExportMenu exporter={exporter} currentColumns={current} fullWidth />
+
+<ExportMenu
+  exporter={exporter}
+  currentColumns={current}
+  trigger={({ pending, label, ...props }) => (
+    <button {...props} className="my-button">{pending ? "Preparing…" : label}</button>
+  )}
+/>`}</Code>
+      </Section>
+
       <Section title="Round trip: template out, file in">
         <RoundTrip />
       </Section>
@@ -297,5 +321,41 @@ function RoundTrip() {
         </div>
       )}
     </>
+  );
+}
+
+/** A summary card with the export menu across its footer. */
+function FooterExport() {
+  const exporter = useTableExport({
+    fetcher: (req) =>
+      runExport({
+        columns: ORDERS,
+        rows: ROWS,
+        format: req.format,
+        ...(req.preset ? { preset: req.preset } : { columnIds: req.columns ?? [] }),
+      }),
+  });
+  const refunded = ROWS.filter((o) => o.status === "Refunded");
+  return (
+    <div className="doc-footer-card">
+      <div className="doc-footer-card-body">
+        <p>
+          <strong>Refunds this year</strong>
+        </p>
+        <p className="doc-hint">
+          {refunded.length} orders · {cedis(refunded.reduce((sum, o) => sum + o.total, 0))}
+        </p>
+      </div>
+      <footer>
+        <ExportMenu
+          exporter={exporter}
+          presets={META.presets}
+          presetRows={{ refunds: refunded.length }}
+          currentColumns={META.columns.map((c) => c.key)}
+          total={ROWS.length}
+          fullWidth
+        />
+      </footer>
+    </div>
   );
 }

@@ -314,6 +314,42 @@ code {
 .doc-file:has(input:focus-visible) {
   outline: 2px solid var(--gw-focus);
 }
+.doc-narrow {
+  max-width: 26rem;
+}
+.doc-order-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gw-space-3);
+}
+.doc-order-card-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.doc-order-card-text span {
+  color: var(--gw-muted-fg);
+  font-size: var(--gw-font-size-sm);
+}
+.doc-footer-card {
+  display: flex;
+  flex-direction: column;
+  max-width: 22rem;
+  border: 1px solid var(--gw-border);
+  border-radius: var(--gw-radius);
+  background: var(--gw-bg);
+}
+.doc-footer-card-body {
+  padding: var(--gw-space-3) var(--gw-space-4);
+}
+.doc-footer-card-body p {
+  margin: 0;
+}
+.doc-footer-card footer {
+  padding: var(--gw-space-3) var(--gw-space-4);
+  border-top: 1px solid var(--gw-border);
+}
 .doc-detail {
   display: grid;
   grid-template-columns: max-content 1fr;

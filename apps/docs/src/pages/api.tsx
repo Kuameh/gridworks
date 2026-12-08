@@ -45,8 +45,8 @@ export function ApiPage() {
             ],
             [
               "defaultPageSize / pageSizes",
-              "number / number[]",
-              "Client mode: page rows without controlling the page.",
+              "number / number[] | false",
+              "Client mode: page rows without controlling the page. pageSizes false: no rows-per-page select.",
             ],
             ["total", "number", "Server mode: rows matching across all pages (aria-rowcount, pager)."],
             [
@@ -71,9 +71,9 @@ export function ApiPage() {
               "A trailing cell, sticky at the end. Reached with F2 or Enter.",
             ],
             [
-              "renderExpanded",
-              "(row) => ReactNode | null",
-              "Full-width content under a row; null when closed.",
+              "renderExpanded / expandedFrom",
+              "(row) => ReactNode | null / column id",
+              "Full-width content under a row; null when closed. expandedFrom starts it under that column.",
             ],
             [
               "selection",
@@ -83,8 +83,9 @@ export function ApiPage() {
             [
               "layout / cardBreakpoint / card",
               '"auto" | "grid" | "cards" / px / (row) => ReactNode',
-              "Cards when the table's box is narrow.",
+              "Cards when the table's box is narrow. A custom card fills the card's content slot.",
             ],
+            ["cardActions", "boolean", "Draw rowActions at the end of each card. Default true."],
             ["maxHeight", "number | string", "The scroll box's height. Default var(--gw-max-height)."],
             ["virtualizeAt", "number", "Draw only visible rows from this many rows. Default 100."],
             ["dir", '"ltr" | "rtl"', "Default: read from the page."],
@@ -137,7 +138,7 @@ export function ApiPage() {
             [
               "useTableView({ id, columns, defaults?, scope?, storage? })",
               "TableView",
-              "The saved view; see Saved views.",
+              "The saved view; see Saved views. scope and storage default to GridworksProvider's.",
             ],
             [
               "useTableExport({ fetcher, fileName?, save?, onSuccess?, onError? })",
@@ -183,9 +184,9 @@ const exporter = useTableExport({
               "A button that opens a centred modal (a bottom sheet on narrow screens): show, hide, reorder, pin, density, named views, reset.",
             ],
             [
-              "<ExportMenu exporter presets currentColumns total? selected? onChooseColumns? formats? />",
+              "<ExportMenu exporter presets currentColumns total? selected? onChooseColumns? formats? trigger? fullWidth? />",
               "",
-              "Format, presets, Current columns, Choose columns.",
+              'Format, presets, Current columns, Choose columns. trigger: "button", "icon" or a function rendering your own; fullWidth fills a footer. Opens upward when there is no room below.',
             ],
             [
               "<ExportDialog open onOpenChange exporter columns initial noun rows? presets? />",
@@ -200,16 +201,20 @@ const exporter = useTableExport({
               "Select every matching row, across pages.",
             ],
             [
-              "<TablePagination pageIndex pageSize total onChange pageSizes? />",
+              "<TablePagination pageIndex pageSize total onChange pageSizes? /> (pageSizes false: no select)",
               "",
               "The pager DataTable draws; usable on its own.",
             ],
             ["<ErrorState error title? onRetry? />", "", "Message and details, as an alert."],
-            ["<GridworksProvider labels? icons?>", "", "Labels and icons for everything inside."],
+            [
+              "<GridworksProvider labels? icons? scope? storage?>",
+              "",
+              "Labels, icons, and the scope and storage of saved views and choices, for everything inside.",
+            ],
             [
               "Button, Checkbox, Menu, Dialog, Steps",
               "",
-              "The small primitives the components use. Dialog is the only panel: a centred modal, never a side drawer.",
+              "The small primitives the components use. Menu opens where it fits and takes fullWidth; its trigger gets MenuTriggerProps. Dialog is the only panel: a centred modal, never a side drawer.",
             ],
           ]}
         />

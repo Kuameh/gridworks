@@ -122,6 +122,22 @@ export function serverViews(initial: Record<string, string>, save: (key: string,
   };
 }`}</Code>
       </Section>
+
+      <Section title="Set the scope once">
+        <p>
+          Give <code>GridworksProvider</code> the <code>scope</code> (and, if you keep views elsewhere, the{" "}
+          <code>storage</code>) and every <code>useTableView</code>, <code>ExportMenu</code> and{" "}
+          <code>ExportDialog</code> below it uses them. A hook's or component's own <code>scope</code> or{" "}
+          <code>storage</code> still wins, and a nested provider keeps them unless it sets its own.
+        </p>
+        <Code label="app layout">{`
+<GridworksProvider scope={currentUser.id} storage={serverViews(savedViews, saveView)}>
+  <App />
+</GridworksProvider>
+
+// No scope needed here any more:
+const view = useTableView({ id: "orders", columns: columns.map((c) => c.id) });`}</Code>
+      </Section>
     </Page>
   );
 }
