@@ -821,6 +821,13 @@
   position: relative;
   display: inline-flex;
 }
+:where(.gw-anchor[data-full-width]) {
+  display: flex;
+  inline-size: 100%;
+}
+:where(.gw-anchor[data-full-width] > :first-child) {
+  flex: 1;
+}
 :where(.gw-menu) {
   position: absolute;
   inset-block-start: calc(100% + var(--gw-space-1));
@@ -828,7 +835,8 @@
   inline-size: max-content;
   min-inline-size: 15rem;
   max-inline-size: min(24rem, calc(100vw - 2rem));
-  max-block-size: min(32rem, calc(100vh - 6rem));
+  /* --gw-menu-space: the room on the side it opened, measured when it opens. */
+  max-block-size: min(32rem, var(--gw-menu-space, calc(100vh - 6rem)));
   overflow: auto;
   padding: var(--gw-space-1);
   border: 1px solid var(--gw-border);
@@ -841,10 +849,28 @@
 :where(.gw-menu) {
   inset-inline-end: 0;
 }
+:where(.gw-menu[data-align="start"]) {
+  inset-inline: 0 auto;
+}
+:where(.gw-menu[data-side="top"]) {
+  inset-block: auto calc(100% + var(--gw-space-1));
+  animation-name: gw-pop-up;
+}
+:where(.gw-anchor[data-full-width] > .gw-menu) {
+  inset-inline: 0;
+  inline-size: auto;
+  max-inline-size: none;
+}
 @keyframes gw-pop-in {
   from {
     opacity: 0;
     transform: translateY(-4px);
+  }
+}
+@keyframes gw-pop-up {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
   }
 }
 :where(.gw-menu-label) {

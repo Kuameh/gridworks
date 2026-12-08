@@ -19,10 +19,10 @@ export {
   type Selection,
 } from "./data-table";
 export { ExportDialog, type ExportDialogProps } from "./export-dialog";
-export { ExportMenu, type ExportMenuProps, ExportProgress } from "./export-menu";
+export { ExportMenu, type ExportMenuProps, type ExportMenuTriggerProps, ExportProgress } from "./export-menu";
 export { defaultLabels, type Labels } from "./labels";
 export { ErrorState, ResultCount, SelectAllMatching, TablePagination } from "./parts";
-export { Button, Checkbox, Dialog, Menu, type MenuItem, Steps } from "./primitives";
+export { Button, Checkbox, Dialog, Menu, type MenuItem, type MenuTriggerProps, Steps } from "./primitives";
 export { clearSavedViews, memoryStorage, safeLocalStorage, type ViewStorage } from "./storage";
 export {
   historyAdapter,

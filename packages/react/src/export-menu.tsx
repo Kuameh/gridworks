@@ -3,12 +3,22 @@
  * "Choose columns…". ExportProgress: the status line while a file is being built.
  */
 import type { ExportFormat, PresetMeta } from "@kuameh/gridworks-core";
+import type { ReactNode } from "react";
 import { cx, type Icons, useSettings } from "./context";
 import type { Labels } from "./labels";
-import { Button, Menu, type MenuItem } from "./primitives";
+import { Button, Menu, type MenuItem, type MenuTriggerProps } from "./primitives";
 import type { ViewStorage } from "./storage";
 import type { TableExport } from "./use-table-export";
 import { useRememberedChoice } from "./use-table-view";
+
+/** What a custom ExportMenu trigger gets: spread `props` onto your `<button>`. */
+export type ExportMenuTriggerProps = MenuTriggerProps & {
+  /** A file is being built: show a spinner. */
+  pending: boolean;
+  disabled: boolean;
+  /** "Export", from labels. */
+  label: string;
+};
 
 export type ExportMenuProps = {
   exporter: TableExport;
@@ -28,6 +38,14 @@ export type ExportMenuProps = {
   /** For the remembered format. */
   scope?: string | null;
   storage?: ViewStorage | null;
+  /**
+   * The button: "button" (default) shows the icon, "Export" and a chevron; "icon" only the icon, for
+   * narrow toolbars. Or a function that renders your own; spread the props it gets onto a `<button>`.
+   */
+  trigger?: "button" | "icon" | ((props: ExportMenuTriggerProps) => ReactNode);
+  /** The trigger fills its container's width and the menu matches it: a card or sheet footer. */
+  fullWidth?: boolean;
+  /** @deprecated Use `trigger="icon"`. */
   compact?: boolean;
   disabled?: boolean;
   labels?: Partial<Labels>;
@@ -46,6 +64,8 @@ export function ExportMenu({
   formats = ["xlsx", "csv"],
   scope,
   storage,
+  trigger,
+  fullWidth,
   compact,
   disabled,
   labels,
@@ -120,32 +140,40 @@ export function ExportMenu({
       : []),
   ];
 
+  const kind = trigger ?? (compact ? "icon" : "button");
+  const iconOnly = kind === "icon";
+
   return (
     <Menu
       label={l.export}
       items={items}
+      fullWidth={fullWidth}
       className={cx("gw-export-menu", className)}
-      trigger={(p) => (
-        <Button
-          {...p}
-          disabled={disabled}
-          aria-busy={exporter.pending || undefined}
-          aria-label={compact ? l.export : undefined}
-          className={cx(compact && "gw-icon-button")}
-        >
-          {exporter.pending ? (
-            <span className="gw-spinner" aria-hidden="true" />
-          ) : (
-            <Download className="gw-icon" aria-hidden="true" />
-          )}
-          {!compact && (
-            <>
-              {l.export}
-              <Chevron className="gw-icon" aria-hidden="true" />
-            </>
-          )}
-        </Button>
-      )}
+      trigger={(p) =>
+        typeof kind === "function" ? (
+          kind({ ...p, pending: exporter.pending, disabled: !!disabled, label: l.export })
+        ) : (
+          <Button
+            {...p}
+            disabled={disabled}
+            aria-busy={exporter.pending || undefined}
+            aria-label={iconOnly ? l.export : undefined}
+            className={cx(iconOnly && "gw-icon-button")}
+          >
+            {exporter.pending ? (
+              <span className="gw-spinner" aria-hidden="true" />
+            ) : (
+              <Download className="gw-icon" aria-hidden="true" />
+            )}
+            {!iconOnly && (
+              <>
+                {l.export}
+                <Chevron className="gw-icon" aria-hidden="true" />
+              </>
+            )}
+          </Button>
+        )
+      }
     />
   );
 }

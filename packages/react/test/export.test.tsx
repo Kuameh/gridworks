@@ -2,12 +2,13 @@ import { columnMeta, defineColumns, runExport } from "@kuameh/gridworks-core";
 import { render, renderHook, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import axe from "axe-core";
-import { useState } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { type ReactNode, useState } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   ExportDialog,
   type ExportFetcher,
   ExportMenu,
+  type ExportMenuTriggerProps,
   fileNameFromDisposition,
   memoryStorage,
   type SavedExport,
@@ -83,6 +84,86 @@ describe("ExportMenu", () => {
     expect(file.fileName).toMatch(/^orders-everything-\d{4}-\d{2}-\d{2}\.csv$/);
     expect((await file.blob.text()).split("\r\n")[0]).toBe("Order,Customer,City,Total");
     expect(screen.queryByRole("menu")).toBeNull();
+  });
+});
+
+/** Puts the trigger at `top` px in a 768px-tall window and gives the menu a height of `menu` px. */
+function layout({ top, menu }: { top: number; menu: number }) {
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+    if (this.classList.contains("gw-menu")) return new DOMRect(700, 0, 240, menu);
+    if (this.matches("[aria-haspopup]")) return new DOMRect(760, top, 200, 36);
+    return new DOMRect();
+  });
+}
+
+function Placed(props: { trigger?: "button" | "icon" | ((p: ExportMenuTriggerProps) => ReactNode) }) {
+  const exporter = useTableExport({ fetcher: localFetcher, save: vi.fn() });
+  return (
+    <ExportMenu
+      exporter={exporter}
+      presets={META.presets}
+      currentColumns={["id"]}
+      storage={null}
+      fullWidth
+      {...props}
+    />
+  );
+}
+
+describe("ExportMenu placement and triggers", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("opens below its trigger when there is room", async () => {
+    layout({ top: 100, menu: 280 });
+    render(<Placed />);
+    await userEvent.click(screen.getByRole("button", { name: "Export" }));
+    expect(screen.getByRole("menu")).toHaveAttribute("data-side", "bottom");
+  });
+
+  it("opens upward from a full-width trigger at the bottom of the screen", async () => {
+    layout({ top: 700, menu: 280 });
+    render(<Placed />);
+    const button = screen.getByRole("button", { name: "Export" });
+    expect(button.parentElement).toHaveAttribute("data-full-width");
+    await userEvent.click(button);
+    const menu = screen.getByRole("menu");
+    expect(menu).toHaveAttribute("data-side", "top");
+    // It may use the room above the trigger, less a margin.
+    expect(menu.style.getPropertyValue("--gw-menu-space")).toBe("692px");
+  });
+
+  it("aligns to the trigger's start when its end would run off the screen", async () => {
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      if (this.classList.contains("gw-menu")) return new DOMRect(0, 0, 240, 280);
+      if (this.matches("[aria-haspopup]")) return new DOMRect(16, 100, 120, 36);
+      return new DOMRect();
+    });
+    render(<Placed />);
+    await userEvent.click(screen.getByRole("button", { name: "Export" }));
+    expect(screen.getByRole("menu")).toHaveAttribute("data-align", "start");
+  });
+
+  it("renders an icon-only trigger, or your own from a function", async () => {
+    const { unmount } = render(<Placed trigger="icon" />);
+    expect(screen.getByRole("button", { name: "Export" })).toHaveClass("gw-icon-button");
+    expect(screen.getByRole("button", { name: "Export" })).not.toHaveTextContent("Export");
+    unmount();
+
+    render(
+      <Placed
+        trigger={({ label, pending, disabled, ...p }) => (
+          <button type="button" {...p} disabled={disabled} className="my-footer-button">
+            {pending ? "…" : `${label} this list`}
+          </button>
+        )}
+      />,
+    );
+    const mine = screen.getByRole("button", { name: "Export this list" });
+    await userEvent.click(mine);
+    expect(mine).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("menu", { name: "Export" })).toBeTruthy();
+    await userEvent.keyboard("{Escape}");
+    expect(document.activeElement).toBe(mine);
   });
 });
 

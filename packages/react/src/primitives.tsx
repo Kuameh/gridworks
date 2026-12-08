@@ -4,6 +4,7 @@
  */
 import {
   type ButtonHTMLAttributes,
+  type CSSProperties,
   type InputHTMLAttributes,
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
@@ -83,7 +84,8 @@ function useDismiss(
   }, [open, refs, close]);
 }
 
-type TriggerProps = {
+/** What a menu's trigger gets: spread it onto the `<button>` that opens the menu. */
+export type MenuTriggerProps = {
   ref: RefObject<HTMLButtonElement | null>;
   "aria-expanded": boolean;
   "aria-controls": string;
@@ -113,22 +115,47 @@ export type MenuItem =
   | { kind: "label"; id: string; label: ReactNode }
   | { kind: "separator"; id: string };
 
+type Placement = { side: "bottom" | "top"; align: "end" | "start"; space: number };
+const EDGE = 8;
+
+/**
+ * Where a menu fits: below its trigger unless there is more room above (a trigger in a footer), and
+ * aligned to the trigger's end edge unless that runs off the screen. `space` is the height it may use.
+ */
+function place(trigger: HTMLElement, menu: HTMLElement): Placement {
+  const t = trigger.getBoundingClientRect();
+  const m = menu.getBoundingClientRect();
+  const below = window.innerHeight - t.bottom - EDGE;
+  const above = t.top - EDGE;
+  const side = m.height > below && above > below ? "top" : "bottom";
+  const rtl = getComputedStyle(trigger).direction === "rtl";
+  // The menu's far edge when it lines up with the trigger's end, then with its start.
+  const fitsEnd = rtl ? t.left + m.width <= window.innerWidth - EDGE : t.right - m.width >= EDGE;
+  const fitsStart = rtl ? t.right - m.width >= EDGE : t.left + m.width <= window.innerWidth - EDGE;
+  return { side, align: fitsEnd || !fitsStart ? "end" : "start", space: side === "top" ? above : below };
+}
+
 /**
  * A menu button (WAI-ARIA menu pattern): arrow keys, Home and End move between items, Enter or
- * Space picks one, Escape closes and returns focus. Radio items keep the menu open.
+ * Space picks one, Escape closes and returns focus. Radio items keep the menu open. It opens below
+ * the trigger, or above it when there is more room there, and never wider than the screen.
  */
 export function Menu({
   trigger,
   label,
   items,
+  fullWidth,
   className,
 }: {
-  trigger: (props: TriggerProps) => ReactNode;
+  trigger: (props: MenuTriggerProps) => ReactNode;
   label: string;
   items: MenuItem[];
+  /** The trigger fills its container's width and the menu matches it (a card or sheet footer). */
+  fullWidth?: boolean;
   className?: string;
 }) {
   const [open, setOpen] = useState(false);
+  const [placement, setPlacement] = useState<Placement | null>(null);
   const [focusFirst, setFocusFirst] = useState<"first" | "last">("first");
   const id = useId();
   const button = useRef<HTMLButtonElement>(null);
@@ -139,6 +166,19 @@ export function Menu({
     if (returnFocus) button.current?.focus();
   }, []);
   useDismiss(open, refs, close);
+  // Measured before the first paint, so the menu never shows on the wrong side first.
+  useLayoutEffect(() => {
+    if (!open) {
+      setPlacement(null);
+      return;
+    }
+    const measure = () => {
+      if (button.current && list.current) setPlacement(place(button.current, list.current));
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [open]);
   const enabled = useCallback(
     () => [
       ...(list.current?.querySelectorAll<HTMLElement>("[role^='menuitem']:not([aria-disabled='true'])") ??
@@ -171,7 +211,7 @@ export function Menu({
   };
 
   return (
-    <span className="gw-anchor" data-part="anchor">
+    <span className="gw-anchor" data-part="anchor" data-full-width={fullWidth || undefined}>
       {trigger({
         ref: button,
         "aria-expanded": open,
@@ -198,6 +238,9 @@ export function Menu({
           tabIndex={-1}
           className={cx("gw-menu", className)}
           data-part="menu"
+          data-side={placement?.side}
+          data-align={placement?.align}
+          style={placement ? ({ "--gw-menu-space": `${placement.space}px` } as CSSProperties) : undefined}
           onKeyDown={onListKey}
         >
           {items.map((item) => {
