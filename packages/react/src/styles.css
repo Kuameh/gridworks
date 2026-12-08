@@ -122,7 +122,18 @@
 
 /* ── Shared ─────────────────────────────────────────────────────────── */
 
-:where(.gw-root, .gw-menu, .gw-dialog, .gw-pagination, .gw-button, .gw-result-count, .gw-export-progress) {
+/* Controls take the library's own font and size, not the page's, wherever they are rendered. */
+:where(
+  .gw-root,
+  .gw-menu,
+  .gw-dialog,
+  .gw-pagination,
+  .gw-button,
+  .gw-input,
+  .gw-select,
+  .gw-result-count,
+  .gw-export-progress
+) {
   font-family: var(--gw-font);
   font-size: var(--gw-font-size);
   line-height: var(--gw-line-height);
@@ -194,7 +205,6 @@
   border-radius: var(--gw-radius-sm);
   background: var(--gw-bg);
   color: var(--gw-fg);
-  font: inherit;
   font-weight: var(--gw-weight-medium);
   cursor: pointer;
   white-space: nowrap;
@@ -260,7 +270,6 @@
   border-radius: var(--gw-radius-sm);
   background: var(--gw-bg);
   color: var(--gw-fg);
-  font: inherit;
 }
 :where(.gw-select) {
   inline-size: auto;

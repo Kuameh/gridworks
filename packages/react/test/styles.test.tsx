@@ -6,9 +6,9 @@
  */
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { render } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { Dialog } from "../src";
+import { Button, Dialog } from "../src";
 
 const CSS = readFileSync(resolve(import.meta.dirname, "../src/styles.css"), "utf8");
 // What Tailwind's preflight does to every element, plus a page font that isn't Gridworks'.
@@ -60,5 +60,20 @@ describe("styles.css", () => {
     expect(style(dialog).marginTop).toBe("auto");
     expect(style(dialog).marginBottom).toBe("0px");
     expect(style(dialog).borderBottomWidth).toBe("0px");
+  });
+
+  it("sizes buttons and inputs from its own font tokens, not the page's", () => {
+    sheet(CSS);
+    sheet(RESET);
+    render(
+      <>
+        <Button>Export</Button>
+        <input className="gw-input" aria-label="Search" />
+      </>,
+    );
+    for (const el of [screen.getByRole("button"), screen.getByRole("textbox")]) {
+      expect(style(el).fontSize).toBe("14px");
+      expect(style(el).fontFamily).toContain("system-ui");
+    }
   });
 });
