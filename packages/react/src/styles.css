@@ -65,6 +65,7 @@
   --gw-max-height: 36rem;
   --gw-control-height: 2.25rem;
   --gw-touch-target: 2.75rem;
+  --gw-checkbox-size: 1rem;
 
   --gw-duration: 140ms;
   --gw-ease: cubic-bezier(0.2, 0, 0, 1);
@@ -280,12 +281,56 @@
   inline-size: auto;
   padding-inline: var(--gw-space-2);
 }
+/* The native input, drawn from tokens so it follows the theme (accent-color alone leaves the empty box to the browser). */
 :where(.gw-checkbox) {
-  inline-size: 1rem;
-  block-size: 1rem;
+  appearance: none;
+  display: inline-grid;
+  place-content: center;
+  flex-shrink: 0;
+  inline-size: var(--gw-checkbox-size);
+  block-size: var(--gw-checkbox-size);
   margin: 0;
-  accent-color: var(--gw-accent);
+  border: 1px solid var(--gw-border-strong);
+  border-radius: calc(var(--gw-radius-sm) - 0.125rem);
+  background: var(--gw-bg);
+  color: var(--gw-accent-fg);
+  vertical-align: middle;
   cursor: pointer;
+  transition:
+    background-color var(--gw-duration) var(--gw-ease),
+    border-color var(--gw-duration) var(--gw-ease);
+}
+/* The tick: two borders of a box, turned. No image, so forced-colours mode still draws it. */
+:where(.gw-checkbox)::before {
+  content: "";
+  inline-size: calc(var(--gw-checkbox-size) * 0.3);
+  block-size: calc(var(--gw-checkbox-size) * 0.56);
+  margin-block-start: calc(var(--gw-checkbox-size) * -0.1);
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg) scale(0);
+  transition: transform var(--gw-duration) var(--gw-ease);
+}
+:where(.gw-checkbox:hover:not(:disabled)) {
+  border-color: var(--gw-accent);
+}
+:where(.gw-checkbox:checked, .gw-checkbox:indeterminate) {
+  border-color: var(--gw-accent);
+  background: var(--gw-accent);
+}
+:where(.gw-checkbox:checked)::before {
+  transform: rotate(45deg) scale(1);
+}
+:where(.gw-checkbox:indeterminate)::before {
+  inline-size: calc(var(--gw-checkbox-size) * 0.5);
+  block-size: 0;
+  margin: 0;
+  border-width: 0 0 2px;
+  transform: none;
+}
+:where(.gw-checkbox:disabled) {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 :where(.gw-spinner) {
@@ -642,16 +687,13 @@
   padding: var(--gw-space-3) var(--gw-space-4);
 }
 :where(.gw-card-select) {
+  --gw-checkbox-size: 1.25rem;
   display: flex;
   align-items: flex-start;
   justify-content: center;
   inline-size: var(--gw-touch-target);
   padding-block-start: var(--gw-space-3);
   flex-shrink: 0;
-}
-:where(.gw-card-select .gw-checkbox) {
-  inline-size: 1.25rem;
-  block-size: 1.25rem;
 }
 :where(.gw-card-body) {
   display: flex;
@@ -1338,8 +1380,9 @@ dialog:where(.gw-dialog) {
 /* ── Reduced motion ─────────────────────────────────────────────────── */
 
 @media (prefers-reduced-motion: reduce) {
-  :where(.gw-root, .gw-menu, .gw-dialog, .gw-pagination, .gw-button, .gw-export-progress),
-  :where(.gw-root, .gw-menu, .gw-dialog, .gw-pagination, .gw-export-progress) * {
+  :where(.gw-root, .gw-menu, .gw-dialog, .gw-pagination, .gw-button, .gw-checkbox, .gw-export-progress),
+  :where(.gw-root, .gw-menu, .gw-dialog, .gw-pagination, .gw-export-progress) *,
+  :where(.gw-checkbox)::before {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;

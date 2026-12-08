@@ -8,7 +8,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { Button, DataTable, Dialog, ExportMenu, type TableExport } from "../src";
+import { Button, Checkbox, DataTable, Dialog, ExportMenu, type TableExport } from "../src";
 import { getId, makeOrders, ORDER_COLUMNS } from "./fixtures";
 
 const CSS = readFileSync(resolve(import.meta.dirname, "../src/styles.css"), "utf8");
@@ -108,5 +108,28 @@ describe("styles.css", () => {
     expect(style(total).fontVariantNumeric).toBe("slashed-zero");
     expect(style(id).fontFamily).toContain("ui-monospace");
     expect(style(city).fontFamily).toContain("system-ui");
+  });
+
+  it("draws the checkbox from tokens, in light and dark", () => {
+    sheet(CSS);
+    render(
+      <>
+        <Checkbox aria-label="Light, off" />
+        <Checkbox aria-label="Light, on" checked readOnly />
+        <div data-theme="dark">
+          <Checkbox aria-label="Dark, on" checked readOnly />
+        </div>
+      </>,
+    );
+    const off = screen.getByRole("checkbox", { name: "Light, off" });
+    expect(style(off).appearance).toBe("none");
+    expect(style(off).backgroundColor).toBe("rgb(255, 255, 255)");
+    expect(style(off).borderTopColor).toBe("rgb(212, 212, 216)");
+    expect(style(screen.getByRole("checkbox", { name: "Light, on" })).backgroundColor).toBe(
+      "rgb(36, 87, 214)",
+    );
+    expect(style(screen.getByRole("checkbox", { name: "Dark, on" })).backgroundColor).toBe(
+      "rgb(122, 162, 255)",
+    );
   });
 });
