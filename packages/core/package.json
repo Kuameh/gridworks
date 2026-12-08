@@ -1,6 +1,6 @@
 {
   "name": "@kuameh/gridworks-core",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Framework-agnostic table logic: column registries, presets, sorting and filtering, CSV and Excel export, and checked CSV/Excel upload reading.",
   "license": "MIT",
   "author": "Kuameh",
