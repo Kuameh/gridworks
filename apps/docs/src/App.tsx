@@ -1,5 +1,6 @@
 import { Columns, Github, Moon, Sun } from "@coolicons/react";
 import { type ComponentType, useEffect, useState, useSyncExternalStore } from "react";
+import { version } from "../../../packages/react/package.json";
 import { ApiPage } from "./pages/api";
 import { ContributingPage } from "./pages/contributing";
 import { DataTablePage } from "./pages/data-table";
@@ -75,7 +76,7 @@ export function App() {
           <Columns aria-hidden="true" />
           Gridworks
         </a>
-        <span className="doc-version">0.1</span>
+        <span className="doc-version">{version.split(".").slice(0, 2).join(".")}</span>
         <span className="doc-topbar-spacer" />
         <fieldset className="doc-theme" aria-label="Colour theme">
           {(
