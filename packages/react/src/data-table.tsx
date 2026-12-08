@@ -126,6 +126,11 @@ export type DataTableProps<T> = {
   actionsSize?: number;
   /** Content of a full-width row under a row, or null when closed. Turns virtualisation off. */
   renderExpanded?: (row: T) => ReactNode | null;
+  /**
+   * A column id: the expanded content starts under that column instead of at the row's start (the
+   * band still spans the row). Ignored while that column is hidden.
+   */
+  expandedFrom?: string;
   selection?: Selection;
 
   /** `auto` (default): cards when the table's own box is narrower than `cardBreakpoint`. */
@@ -206,6 +211,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
     rowActions,
     actionsSize = 56,
     renderExpanded,
+    expandedFrom,
     selection,
     layout = "auto",
     cardBreakpoint = 640,
@@ -598,6 +604,32 @@ export function DataTable<T>(props: DataTableProps<T>) {
     if (next.r !== active.r || next.c !== active.c) setActive(next);
   };
 
+  // ── A new page fades in (CSS, and only without reduced motion) ──
+  // When a different set of rows is drawn for a different page. In server mode the rows arrive
+  // after the page changes, so it waits for them; a sort or a search on the same page doesn't fade.
+  const pageNow = page ? (result?.pageIndex ?? page.pageIndex) : 0;
+  const idsKey = pageIds.join("\u0000");
+  const drawn = useRef<{ page: number; ids: string } | null>(null);
+  const [entering, setEntering] = useState(false);
+  useLayoutEffect(() => {
+    if (state !== "rows") return;
+    const last = drawn.current;
+    if (last?.ids === idsKey) return;
+    drawn.current = { page: pageNow, ids: idsKey };
+    if (last && last.page !== pageNow && !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches)
+      setEntering(true);
+  }, [idsKey, state, pageNow]);
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!entering || !root) return;
+    // The fade on a row or card has finished (the only animation they have).
+    const done = (e: Event) => {
+      if ((e.target as Element).matches(".gw-row, .gw-card")) setEntering(false);
+    };
+    root.addEventListener("animationend", done);
+    return () => root.removeEventListener("animationend", done);
+  }, [entering]);
+
   // ── Edge shadows on pinned columns ──
   const updateEdges = useCallback(() => {
     const s = scrollRef.current;
@@ -616,6 +648,13 @@ export function DataTable<T>(props: DataTableProps<T>) {
   const offset = page?.pageSize ? (result?.pageIndex ?? page.pageIndex) * page.pageSize : 0;
   const totalForAria = (client ? total : (props.total ?? total)) ?? 0;
   const span = headers.length;
+  // Columns the expanded content leaves empty before it: those before `expandedFrom`.
+  const lead = expandedFrom
+    ? Math.max(
+        0,
+        headers.findIndex((h) => h.column.id === expandedFrom),
+      )
+    : 0;
   const tabIndexOf = (r: number, c: number) => (r === cur.r && c === cur.c ? 0 : -1);
   const labelOf = (row: T, id: string) => rowLabel?.(row) ?? id;
 
@@ -948,7 +987,8 @@ export function DataTable<T>(props: DataTableProps<T>) {
                   </tr>
                   {more !== null && (
                     <tr role="row" className="gw-row-expanded" data-part="expanded-row">
-                      <td role="gridcell" colSpan={span} className="gw-td gw-td-expanded">
+                      {lead > 0 && <td role="gridcell" colSpan={lead} className="gw-td gw-td-expanded" />}
+                      <td role="gridcell" colSpan={span - lead} className="gw-td gw-td-expanded">
                         {more}
                       </td>
                     </tr>
@@ -1104,6 +1144,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
       data-layout={cards ? "cards" : "grid"}
       data-state={state}
       data-fetching={fetching || undefined}
+      data-entering={entering || undefined}
       dir={props.dir}
       style={style}
     >

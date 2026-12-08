@@ -548,6 +548,17 @@
   white-space: normal;
   background: var(--gw-muted);
 }
+/* A new page fades in (see Reduced motion: never with it on). */
+@media (prefers-reduced-motion: no-preference) {
+  :where(.gw-root[data-entering] :is(.gw-row, .gw-card)) {
+    animation: gw-row-in calc(var(--gw-duration) * 1.25) var(--gw-ease);
+  }
+}
+@keyframes gw-row-in {
+  from {
+    opacity: 0;
+  }
+}
 :where(.gw-spacer td) {
   padding: 0;
   border: 0;

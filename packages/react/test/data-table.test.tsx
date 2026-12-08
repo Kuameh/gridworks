@@ -1,4 +1,4 @@
-import { act, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import axe from "axe-core";
 import { useState } from "react";
@@ -21,6 +21,20 @@ function Table(props: Partial<DataTableProps<Order>> & { initialSelected?: strin
       selection={{ selected, onChange: setSelected }}
       {...props}
     />
+  );
+}
+
+/** Server mode: the page changes first, its rows arrive when the button says so. */
+function ServerPages() {
+  const [page, setPage] = useState({ pageIndex: 0, pageSize: 5 });
+  const [rows, setRows] = useState(makeOrders(5));
+  return (
+    <>
+      <button type="button" onClick={() => setRows(makeOrders(10).slice(5))}>
+        Rows arrive
+      </button>
+      <Table mode="server" rows={rows} total={10} pagination={page} onPaginationChange={setPage} />
+    </>
   );
 }
 
@@ -266,6 +280,56 @@ describe("DataTable states and modes", () => {
     expect(within(grid()).getAllByRole("row")[1]).toHaveTextContent("ORD-00005");
     await user.click(screen.getByRole("button", { name: "Last page" }));
     expect(onPaginationChange).toHaveBeenCalledWith({ pageIndex: 47, pageSize: 5 });
+  });
+
+  it("fades a new page in, but not the first draw or a sort on the same page", async () => {
+    const user = userEvent.setup();
+    render(<Table rows={makeOrders(12)} defaultPageSize={5} />);
+    const root = grid().closest(".gw-root") as HTMLElement;
+    expect(root).not.toHaveAttribute("data-entering");
+    await user.click(screen.getByRole("columnheader", { name: /Customer/ }));
+    expect(root).not.toHaveAttribute("data-entering");
+    await user.click(screen.getByRole("button", { name: "Next page" }));
+    expect(root).toHaveAttribute("data-entering");
+    fireEvent.animationEnd(within(grid()).getAllByRole("row")[1] as HTMLElement, {
+      animationName: "gw-row-in",
+    });
+    expect(root).not.toHaveAttribute("data-entering");
+  });
+
+  it("waits for a server page's rows before fading them in", async () => {
+    const user = userEvent.setup();
+    render(<ServerPages />);
+    const root = grid().closest(".gw-root") as HTMLElement;
+    await user.click(screen.getByRole("button", { name: "Next page" }));
+    expect(root).not.toHaveAttribute("data-entering");
+    await user.click(screen.getByRole("button", { name: "Rows arrive" }));
+    expect(root).toHaveAttribute("data-entering");
+  });
+
+  it("doesn't fade pages in with reduced motion", async () => {
+    vi.stubGlobal("matchMedia", (q: string) => ({ matches: q.includes("reduce") }) as MediaQueryList);
+    const user = userEvent.setup();
+    render(<Table rows={makeOrders(12)} defaultPageSize={5} />);
+    await user.click(screen.getByRole("button", { name: "Next page" }));
+    expect(grid().closest(".gw-root")).not.toHaveAttribute("data-entering");
+    vi.unstubAllGlobals();
+  });
+
+  it("starts expanded content under the expandedFrom column", () => {
+    render(
+      <Table
+        renderExpanded={(o) => (o.id === "ORD-00001" ? <p>Details of {o.id}</p> : null)}
+        expandedFrom="customer"
+      />,
+    );
+    const expanded = document.querySelector('[data-part="expanded-row"]') as HTMLElement;
+    const [lead, content] = within(expanded).getAllByRole("gridcell");
+    // Checkbox and Order come before Customer: two empty columns, then the rest of the row.
+    expect(lead).toHaveAttribute("colspan", "2");
+    expect(lead).toBeEmptyDOMElement();
+    expect(content).toHaveAttribute("colspan", "5");
+    expect(content).toHaveTextContent("Details of ORD-00001");
   });
 
   it("virtualises 100,000 rows: only the rows in view are in the DOM", () => {
