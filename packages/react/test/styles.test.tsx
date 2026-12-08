@@ -1,0 +1,64 @@
+/**
+ * styles.css in the cascade: jsdom computes styles with specificity and custom properties, so these
+ * render real components under the shipped stylesheet (and a CSS reset loaded after it, the worst
+ * order for Gridworks) and read what the browser would draw. jsdom skips @media rules, so a test
+ * that needs one (a coarse pointer, a narrow screen) adds that block's rules unwrapped.
+ */
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { render } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+import { Dialog } from "../src";
+
+const CSS = readFileSync(resolve(import.meta.dirname, "../src/styles.css"), "utf8");
+// What Tailwind's preflight does to every element, plus a page font that isn't Gridworks'.
+const RESET = `
+*, ::before, ::after, ::backdrop { box-sizing: border-box; margin: 0; padding: 0; border: 0 solid; }
+body { font-family: Georgia, serif; font-size: 20px; line-height: 1.6; }
+`;
+
+/** The rules inside `@media <query> { … }`, to apply as if the query matched. */
+function media(query: string): string {
+  const start = CSS.indexOf(`@media ${query} {`);
+  if (start < 0) throw new Error(`No @media ${query} block in styles.css`);
+  let depth = 0;
+  for (let i = CSS.indexOf("{", start); i < CSS.length; i++) {
+    if (CSS[i] === "{") depth++;
+    else if (CSS[i] === "}" && --depth === 0) return CSS.slice(CSS.indexOf("{", start) + 1, i);
+  }
+  throw new Error(`Unclosed @media ${query} block`);
+}
+
+function sheet(text: string) {
+  const el = document.createElement("style");
+  el.textContent = text;
+  document.head.append(el);
+}
+afterEach(() => {
+  for (const el of document.head.querySelectorAll("style")) el.remove();
+});
+
+const style = (el: Element) => getComputedStyle(el);
+
+describe("styles.css", () => {
+  it("centres a dialog itself, even under a reset that zeroes margins", () => {
+    sheet(CSS);
+    sheet(RESET);
+    render(
+      <Dialog open onOpenChange={() => undefined} title="Columns">
+        Body
+      </Dialog>,
+    );
+    const dialog = document.querySelector("dialog") as HTMLDialogElement;
+    expect(style(dialog).position).toBe("fixed");
+    expect(style(dialog).marginTop).toBe("auto");
+    expect(style(dialog).marginLeft).toBe("auto");
+    expect(style(dialog).borderTopWidth).toBe("1px");
+
+    // Narrow screens: a bottom sheet, pinned to the bottom edge.
+    sheet(media("(max-width: 40rem)"));
+    expect(style(dialog).marginTop).toBe("auto");
+    expect(style(dialog).marginBottom).toBe("0px");
+    expect(style(dialog).borderBottomWidth).toBe("0px");
+  });
+});
