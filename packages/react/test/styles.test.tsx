@@ -8,7 +8,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { Button, Dialog } from "../src";
+import { Button, Dialog, ExportMenu, type TableExport } from "../src";
 
 const CSS = readFileSync(resolve(import.meta.dirname, "../src/styles.css"), "utf8");
 // What Tailwind's preflight does to every element, plus a page font that isn't Gridworks'.
@@ -39,6 +39,16 @@ afterEach(() => {
 });
 
 const style = (el: Element) => getComputedStyle(el);
+const exporter: TableExport = {
+  run: () => undefined,
+  runAsync: () => Promise.reject(new Error("unused")),
+  cancel: () => undefined,
+  pending: false,
+  request: undefined,
+  error: undefined,
+  result: undefined,
+  reset: () => undefined,
+};
 
 describe("styles.css", () => {
   it("centres a dialog itself, even under a reset that zeroes margins", () => {
@@ -75,5 +85,14 @@ describe("styles.css", () => {
       expect(style(el).fontSize).toBe("14px");
       expect(style(el).fontFamily).toContain("system-ui");
     }
+  });
+
+  it("gives every part 44px targets on a coarse pointer, outside the table too", () => {
+    sheet(CSS);
+    render(<ExportMenu exporter={exporter} currentColumns={["id"]} />);
+    const trigger = screen.getByRole("button", { name: /export/i });
+    expect(style(trigger).minBlockSize).toBe("36px");
+    sheet(media("(pointer: coarse)"));
+    expect(style(trigger).minBlockSize).toBe("44px");
   });
 });

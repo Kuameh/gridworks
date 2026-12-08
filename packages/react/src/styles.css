@@ -1309,7 +1309,8 @@ dialog:where(.gw-dialog) {
 /* ── Touch: 44px targets on coarse pointers ─────────────────────────── */
 
 @media (pointer: coarse) {
-  :where(.gw-root, .gw-menu, .gw-dialog, .gw-pagination) {
+  /* On every part, not only inside the table: a menu button in your own toolbar is a target too. */
+  :where([data-part], .gw-root, .gw-menu, .gw-dialog, .gw-pagination, .gw-button, .gw-input, .gw-select) {
     --gw-control-height: var(--gw-touch-target);
   }
   :where(.gw-view-column .gw-icon-button, .gw-picked-item .gw-icon-button) {
