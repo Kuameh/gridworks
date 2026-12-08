@@ -1,6 +1,6 @@
 {
   "name": "@kuameh/gridworks-react",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "A keyboard-first React data table with saved views, column resize, reorder and pinning, virtualised rows, card mode, and CSV/Excel export menus.",
   "license": "MIT",
   "author": "Kuameh",
