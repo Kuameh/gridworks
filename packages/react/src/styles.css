@@ -13,6 +13,11 @@
 [data-theme="light"] {
   --gw-font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --gw-font-mono: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace;
+  /*
+   * Optional, unset by default so they follow --gw-font wherever you change it:
+   * --gw-font-numeric: number and money cells (default: --gw-font).
+   * --gw-font-variant-numeric: figures in the table and counts (default: tabular-nums).
+   */
   --gw-font-size: 0.875rem;
   --gw-font-size-sm: 0.8125rem;
   --gw-font-size-xs: 0.75rem;
@@ -333,7 +338,9 @@
   table-layout: fixed;
   border-collapse: separate;
   border-spacing: 0;
-  font-variant-numeric: tabular-nums;
+}
+:where(.gw-table, .gw-cards, .gw-pagination, .gw-result-count) {
+  font-variant-numeric: var(--gw-font-variant-numeric, tabular-nums);
 }
 
 :where(.gw-th) {
@@ -457,6 +464,9 @@
 :where(.gw-td[data-type="id"]) {
   font-family: var(--gw-font-mono);
   font-size: var(--gw-font-size-sm);
+}
+:where(.gw-td[data-type="number"], .gw-td[data-type="money"]) {
+  font-family: var(--gw-font-numeric, var(--gw-font));
 }
 :where(.gw-td[data-type="date"]) {
   color: var(--gw-muted-fg);
@@ -709,8 +719,11 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-:where(.gw-card-line-value[data-type="id"]) {
+:where(.gw-cards [data-type="id"]) {
   font-family: var(--gw-font-mono);
+}
+:where(.gw-cards [data-type="number"], .gw-cards [data-type="money"]) {
+  font-family: var(--gw-font-numeric, var(--gw-font));
 }
 :where(.gw-card-chevron) {
   margin-block-start: 0.125rem;

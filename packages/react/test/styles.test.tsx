@@ -8,7 +8,8 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { Button, Dialog, ExportMenu, type TableExport } from "../src";
+import { Button, DataTable, Dialog, ExportMenu, type TableExport } from "../src";
+import { getId, makeOrders, ORDER_COLUMNS } from "./fixtures";
 
 const CSS = readFileSync(resolve(import.meta.dirname, "../src/styles.css"), "utf8");
 // What Tailwind's preflight does to every element, plus a page font that isn't Gridworks'.
@@ -94,5 +95,18 @@ describe("styles.css", () => {
     expect(style(trigger).minBlockSize).toBe("36px");
     sheet(media("(pointer: coarse)"));
     expect(style(trigger).minBlockSize).toBe("44px");
+  });
+
+  it("draws number and money cells with the numeric font tokens, and ids in mono", () => {
+    sheet(CSS);
+    sheet(`:root { --gw-font-numeric: "Figures"; --gw-font-variant-numeric: slashed-zero; }`);
+    render(<DataTable caption="Orders" columns={ORDER_COLUMNS} rows={makeOrders(2)} getRowId={getId} />);
+    const total = document.querySelector('[data-column="total"][data-type="money"]') as HTMLElement;
+    const id = document.querySelector('td[data-column="id"]') as HTMLElement;
+    const city = document.querySelector('td[data-column="city"]') as HTMLElement;
+    expect(style(total).fontFamily).toContain("Figures");
+    expect(style(total).fontVariantNumeric).toBe("slashed-zero");
+    expect(style(id).fontFamily).toContain("ui-monospace");
+    expect(style(city).fontFamily).toContain("system-ui");
   });
 });
