@@ -30,17 +30,20 @@
     ".": {
       "@kuameh/source": "./src/index.ts",
       "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
     },
     "./xlsx": {
       "@kuameh/source": "./src/xlsx.ts",
       "types": "./dist/xlsx.d.ts",
-      "import": "./dist/xlsx.js"
+      "import": "./dist/xlsx.js",
+      "default": "./dist/xlsx.js"
     },
     "./upload": {
       "@kuameh/source": "./src/upload.ts",
       "types": "./dist/upload.d.ts",
-      "import": "./dist/upload.js"
+      "import": "./dist/upload.js",
+      "default": "./dist/upload.js"
     },
     "./package.json": "./package.json"
   },
@@ -52,7 +55,25 @@
   },
   "publishConfig": {
     "registry": "https://npm.pkg.github.com",
-    "access": "public"
+    "access": "public",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "import": "./dist/index.js",
+        "default": "./dist/index.js"
+      },
+      "./xlsx": {
+        "types": "./dist/xlsx.d.ts",
+        "import": "./dist/xlsx.js",
+        "default": "./dist/xlsx.js"
+      },
+      "./upload": {
+        "types": "./dist/upload.d.ts",
+        "import": "./dist/upload.js",
+        "default": "./dist/upload.js"
+      },
+      "./package.json": "./package.json"
+    }
   },
   "dependencies": {
     "fflate": "0.8.3",
