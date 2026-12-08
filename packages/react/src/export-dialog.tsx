@@ -29,6 +29,7 @@ export type ExportDialogProps = {
   /** Presets offered on the first step, next to "Pick columns" (`columnMeta(registry).presets`). */
   presets?: readonly PresetMeta[];
   formats?: readonly ExportFormat[];
+  /** For the remembered format. Default: GridworksProvider's, else "anon" and localStorage. */
   scope?: string | null;
   storage?: ViewStorage | null;
   labels?: Partial<Labels>;
@@ -56,8 +57,8 @@ export function ExportDialog({
 }: ExportDialogProps) {
   const { labels: l, icons: ic } = useSettings(labels, icons);
   const [remembered, setFormat] = useRememberedChoice<ExportFormat>("export-format", formats[0] ?? "csv", {
-    scope: scope ?? null,
-    ...(storage !== undefined && { storage }),
+    scope,
+    storage,
   });
   const format = formats.includes(remembered) ? remembered : (formats[0] ?? "csv");
   const byKey = useMemo(() => new Map(columns.map((c) => [c.key, c])), [columns]);

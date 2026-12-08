@@ -7,6 +7,7 @@
  */
 import type { SortSpec } from "@kuameh/gridworks-core";
 import { useCallback, useMemo, useSyncExternalStore } from "react";
+import { usePersistence } from "./context";
 import { defaultStorage, PREFIX, readJson, subscribe, type ViewStorage, writeJson } from "./storage";
 
 export type Density = "compact" | "comfortable" | "spacious";
@@ -38,9 +39,9 @@ export type UseTableViewOptions = {
   /** Every column id the table can show, in default order. */
   columns: readonly string[];
   defaults?: ViewDefaults;
-  /** Keeps views apart per person: a user id. Default "anon". */
+  /** Keeps views apart per person: a user id. Default: GridworksProvider's scope, else "anon". */
   scope?: string | null;
-  /** Default: guarded localStorage. `null`: keep the view in memory only. */
+  /** `null`: keep the view in memory only. Default: GridworksProvider's storage, else guarded localStorage. */
   storage?: ViewStorage | null;
 };
 
@@ -116,7 +117,8 @@ function reconcile(
   };
 }
 
-export function useTableView({ id, columns, defaults, scope, storage }: UseTableViewOptions): TableView {
+export function useTableView({ id, columns, defaults, ...own }: UseTableViewOptions): TableView {
+  const { scope, storage } = usePersistence(own.scope, own.storage);
   const store = storage === null ? memoryStore : (storage ?? defaultStorage);
   const key = `${PREFIX}view:v1:${scope ?? "anon"}:${id}`;
   const colKey = columns.join("|");
@@ -220,14 +222,15 @@ export function useTableView({ id, columns, defaults, scope, storage }: UseTable
   };
 }
 
-/** A small remembered choice (the export format), stored like views. */
+/** A small remembered choice (the export format), stored like views, with the same scope and storage defaults. */
 export function useRememberedChoice<T extends string>(
   name: string,
   fallback: T,
   options: { scope?: string | null; storage?: ViewStorage | null } = {},
 ): [T, (value: T) => void] {
-  const store = options.storage === null ? memoryStore : (options.storage ?? defaultStorage);
-  const key = `${PREFIX}choice:v1:${options.scope ?? "anon"}:${name}`;
+  const { scope, storage } = usePersistence(options.scope, options.storage);
+  const store = storage === null ? memoryStore : (storage ?? defaultStorage);
+  const key = `${PREFIX}choice:v1:${scope ?? "anon"}:${name}`;
   const saved = useSyncExternalStore(
     subscribe,
     () => readJson<T>(store, key),

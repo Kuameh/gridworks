@@ -23,6 +23,7 @@ import {
 } from "@coolicons/react";
 import { type ComponentType, createContext, type ReactNode, type SVGProps, useContext, useMemo } from "react";
 import { defaultLabels, type Labels } from "./labels";
+import type { ViewStorage } from "./storage";
 
 /** Any component that renders an icon from SVG props (`aria-hidden`, `className`, `width`...). */
 export type IconComponent = ComponentType<SVGProps<SVGSVGElement> & { size?: number | string }>;
@@ -83,28 +84,55 @@ export const defaultIcons: Icons = {
   error: TriangleWarning,
 };
 
-type Settings = { labels: Labels; icons: Icons };
+type Settings = {
+  labels: Labels;
+  icons: Icons;
+  /** Undefined: not set here, so the hooks' own default ("anon", localStorage). */
+  scope?: string | null;
+  storage?: ViewStorage | null;
+};
 const GridworksContext = createContext<Settings>({ labels: defaultLabels, icons: defaultIcons });
 
 /**
- * Labels and icons for every Gridworks component below it. Nested providers merge with the one
- * above, and a component's own `labels`/`icons` props win over both.
+ * Settings for every Gridworks component and hook below it: labels, icons, and where saved views
+ * and remembered choices live (`scope`, usually the signed-in user's id, and `storage`). Nested
+ * providers merge with the one above, and a component's or hook's own props win over both.
  */
 export function GridworksProvider({
   labels,
   icons,
+  scope,
+  storage,
   children,
 }: {
   labels?: Partial<Labels>;
   icons?: Partial<Icons>;
+  /** Keeps saved views apart per person, for every `useTableView`, `ExportMenu` and `ExportDialog` below. */
+  scope?: string | null;
+  /** Where they save. `null`: memory only. Default: guarded localStorage. */
+  storage?: ViewStorage | null;
   children: ReactNode;
 }) {
   const parent = useContext(GridworksContext);
   const value = useMemo(
-    () => ({ labels: { ...parent.labels, ...labels }, icons: { ...parent.icons, ...icons } }),
-    [parent, labels, icons],
+    () => ({
+      labels: { ...parent.labels, ...labels },
+      icons: { ...parent.icons, ...icons },
+      scope: scope !== undefined ? scope : parent.scope,
+      storage: storage !== undefined ? storage : parent.storage,
+    }),
+    [parent, labels, icons, scope, storage],
   );
   return <GridworksContext.Provider value={value}>{children}</GridworksContext.Provider>;
+}
+
+/** The scope and storage in effect: the caller's own when given, else the nearest provider's. */
+export function usePersistence(scope?: string | null, storage?: ViewStorage | null) {
+  const ctx = useContext(GridworksContext);
+  return {
+    scope: scope !== undefined ? scope : ctx.scope,
+    storage: storage !== undefined ? storage : ctx.storage,
+  };
 }
 
 /** The labels and icons in effect, with a component's own overrides on top. */

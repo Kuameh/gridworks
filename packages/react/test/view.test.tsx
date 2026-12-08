@@ -1,8 +1,18 @@
 import { act, render, renderHook, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import axe from "axe-core";
+import type { ReactNode } from "react";
 import { describe, expect, it } from "vitest";
-import { clearSavedViews, memoryStorage, safeLocalStorage, useTableView, ViewMenu } from "../src";
+import {
+  clearSavedViews,
+  ExportMenu,
+  GridworksProvider,
+  memoryStorage,
+  safeLocalStorage,
+  type TableExport,
+  useTableView,
+  ViewMenu,
+} from "../src";
 import { ORDER_COLUMNS } from "./fixtures";
 
 const IDS = ORDER_COLUMNS.map((c) => c.id);
@@ -105,6 +115,35 @@ describe("useTableView", () => {
     expect(b.result.current.state.density).toBe("comfortable");
     expect(() => act(() => b.result.current.setDensity("compact"))).not.toThrow();
     expect(safeLocalStorage().getItem("missing")).toBeNull();
+  });
+});
+
+describe("GridworksProvider scope and storage", () => {
+  it("gives every hook and menu below it a scope and storage, and their own props still win", async () => {
+    const storage = memoryStorage();
+    const mine = memoryStorage();
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <GridworksProvider scope="u1" storage={storage}>
+        {/* A nested provider that only changes labels keeps the scope and storage. */}
+        <GridworksProvider labels={{ export: "Download" }}>{children}</GridworksProvider>
+      </GridworksProvider>
+    );
+    const fromProvider = renderHook(() => useTableView({ id: "orders", columns: IDS }), { wrapper });
+    act(() => fromProvider.result.current.setDensity("compact"));
+    expect(storage.getItem("gridworks:view:v1:u1:orders")).toContain("compact");
+
+    const own = renderHook(() => useTableView({ id: "orders", columns: IDS, scope: "u2", storage: mine }), {
+      wrapper,
+    });
+    act(() => own.result.current.setDensity("spacious"));
+    expect(mine.getItem("gridworks:view:v1:u2:orders")).toContain("spacious");
+    expect(storage.getItem("gridworks:view:v1:u2:orders")).toBeNull();
+
+    const exporter = { run: () => undefined, pending: false } as unknown as TableExport;
+    render(<ExportMenu exporter={exporter} currentColumns={["id"]} formats={["xlsx", "csv"]} />, { wrapper });
+    await userEvent.click(screen.getByRole("button", { name: "Download" }));
+    await userEvent.click(screen.getByRole("menuitemradio", { name: "CSV" }));
+    expect(storage.getItem("gridworks:choice:v1:u1:export-format")).toBe('"csv"');
   });
 });
 

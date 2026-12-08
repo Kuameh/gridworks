@@ -35,7 +35,7 @@ export type ExportMenuProps = {
   /** Opens the ExportDialog. Omit to leave "Choose columns…" out. */
   onChooseColumns?: () => void;
   formats?: readonly ExportFormat[];
-  /** For the remembered format. */
+  /** For the remembered format. Default: GridworksProvider's, else "anon" and localStorage. */
   scope?: string | null;
   storage?: ViewStorage | null;
   /**
@@ -74,8 +74,8 @@ export function ExportMenu({
 }: ExportMenuProps) {
   const { labels: l, icons: ic } = useSettings(labels, icons);
   const [remembered, setFormat] = useRememberedChoice<ExportFormat>("export-format", formats[0] ?? "csv", {
-    scope: scope ?? null,
-    ...(storage !== undefined && { storage }),
+    scope,
+    storage,
   });
   const format = formats.includes(remembered) ? remembered : (formats[0] ?? "csv");
   const rows = selected || total;
