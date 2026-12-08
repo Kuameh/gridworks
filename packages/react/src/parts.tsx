@@ -122,7 +122,7 @@ export function ErrorState({
   );
 }
 
-/** Pager: first, previous, "1–25 of 214", next, last, and rows per page. */
+/** Pager: first, previous, "1–25 of 214", next, last, and rows per page (unless `pageSizes` is false). */
 export function TablePagination({
   pageIndex,
   pageSize,
@@ -136,7 +136,8 @@ export function TablePagination({
   pageIndex: number;
   pageSize: number;
   total: number;
-  pageSizes?: number[];
+  /** The rows-per-page choices. Default [25, 50, 100]; false leaves the select out. */
+  pageSizes?: readonly number[] | false;
   onChange: (next: { pageIndex: number; pageSize: number }) => void;
   labels?: Partial<Labels>;
   icons?: Partial<Icons>;
@@ -151,23 +152,26 @@ export function TablePagination({
   const Next = i.chevronNext;
   const First = i.pageFirst;
   const Last = i.pageLast;
-  const sizes = pageSizes.includes(pageSize) ? pageSizes : [...pageSizes, pageSize].sort((a, b) => a - b);
+  const sizes =
+    pageSizes && (pageSizes.includes(pageSize) ? pageSizes : [...pageSizes, pageSize].sort((a, b) => a - b));
   return (
     <nav aria-label={l.pagination} className={cx("gw-pagination", className)} data-part="pagination">
-      <label className="gw-page-size">
-        <span>{l.rowsPerPage}</span>
-        <select
-          className="gw-select"
-          value={pageSize}
-          onChange={(e) => onChange({ pageIndex: 0, pageSize: Number(e.target.value) })}
-        >
-          {sizes.map((s) => (
-            <option key={s} value={s}>
-              {s}
-            </option>
-          ))}
-        </select>
-      </label>
+      {sizes && (
+        <label className="gw-page-size">
+          <span>{l.rowsPerPage}</span>
+          <select
+            className="gw-select"
+            value={pageSize}
+            onChange={(e) => onChange({ pageIndex: 0, pageSize: Number(e.target.value) })}
+          >
+            {sizes.map((s) => (
+              <option key={s} value={s}>
+                {s}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <span className="gw-page-range" aria-live="polite">
         {l.rangeOf(from, to, total)}
       </span>

@@ -94,7 +94,8 @@ export type DataTableProps<T> = {
   onPaginationChange?: (next: Pagination) => void;
   /** Client mode without `pagination`: page the rows this many at a time. */
   defaultPageSize?: number;
-  pageSizes?: number[];
+  /** The pager's rows-per-page choices. Default [25, 50, 100]; false leaves the select out. */
+  pageSizes?: readonly number[] | false;
   /** Server mode: rows matching across every page. */
   total?: number;
   /** Client mode: called when the search, filters or rows change the match count (for a `ResultCount`). */
@@ -1128,7 +1129,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
           onChange={setPage}
           labels={l}
           icons={ic}
-          {...(pageSizes && { pageSizes })}
+          {...(pageSizes !== undefined && { pageSizes })}
           {...(classNames?.pagination && { className: classNames.pagination })}
         />
       ) : null}

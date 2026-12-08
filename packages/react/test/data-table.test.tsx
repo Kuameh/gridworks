@@ -234,6 +234,16 @@ describe("DataTable states and modes", () => {
       expect(Number(cell.textContent?.replace(/[^\d.]/g, ""))).toBeGreaterThan(500);
   });
 
+  it("leaves the rows-per-page select out of the pager with pageSizes={false}", () => {
+    const { unmount } = render(<Table rows={makeOrders(12)} defaultPageSize={5} pageSizes={[5, 10]} />);
+    expect(screen.getByRole("combobox", { name: "Rows per page" })).toBeTruthy();
+    unmount();
+    render(<Table rows={makeOrders(12)} defaultPageSize={5} pageSizes={false} />);
+    expect(screen.queryByRole("combobox")).toBeNull();
+    expect(screen.getByText("1–5 of 12")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Next page" })).toBeTruthy();
+  });
+
   it("reports sort and page changes in server mode without sorting itself", async () => {
     const user = userEvent.setup();
     const onSortChange = vi.fn();
