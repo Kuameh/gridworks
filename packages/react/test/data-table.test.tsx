@@ -291,6 +291,29 @@ describe("DataTable states and modes", () => {
     expect(onRowActivate).toHaveBeenCalledWith(expect.objectContaining({ id: "ORD-00002" }));
   });
 
+  it("puts a custom card in the growing content slot, and leaves row actions out with cardActions={false}", () => {
+    const card = (o: Order) => (
+      <span className="my-card">
+        {o.customer} <span className="my-badge">{o.status}</span>
+      </span>
+    );
+    const actions = (o: Order) => <button type="button">Actions for {o.id}</button>;
+    const { unmount } = render(
+      <Table layout="cards" card={card} rowActions={actions} onRowActivate={() => undefined} />,
+    );
+    const first = screen.getAllByRole("listitem")[0] as HTMLElement;
+    const slot = first.querySelector('[data-part="card-content"]') as HTMLElement;
+    expect(slot.firstElementChild).toHaveClass("my-card");
+    // The chevron comes after the slot, so it sits at the card's end, not after the content.
+    expect(slot.nextElementSibling).toHaveClass("gw-card-chevron");
+    expect(within(first).getByRole("button", { name: "Actions for ORD-00001" })).toBeTruthy();
+    unmount();
+
+    render(<Table layout="cards" card={card} rowActions={actions} cardActions={false} />);
+    expect(screen.queryByRole("button", { name: /Actions for/ })).toBeNull();
+    expect(document.querySelector(".gw-card-actions")).toBeNull();
+  });
+
   it("switches to cards when its own box is narrower than the breakpoint", () => {
     let callback: ResizeObserverCallback = () => undefined;
     vi.stubGlobal(

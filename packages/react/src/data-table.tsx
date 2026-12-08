@@ -131,8 +131,13 @@ export type DataTableProps<T> = {
   layout?: "auto" | "grid" | "cards";
   /** px. Default 640. */
   cardBreakpoint?: number;
-  /** Card body. Default: built from the columns' `card` slots. */
+  /**
+   * Card body. Default: built from the columns' `card` slots. It goes in a slot that takes the
+   * card's spare width, so a trailing badge or chevron in it sits at the card's end.
+   */
   card?: (row: T) => ReactNode;
+  /** Draw `rowActions` at the end of each card. Default true; false when your `card` draws its own. */
+  cardActions?: boolean;
   /** The scroll box's max height. Default `var(--gw-max-height)`. */
   maxHeight?: number | string;
   /** Virtualise from this many rows. Default 100. */
@@ -204,6 +209,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
     layout = "auto",
     cardBreakpoint = 640,
     card,
+    cardActions = true,
     maxHeight,
     virtualizeAt = 100,
     initialRect,
@@ -1063,13 +1069,21 @@ export function DataTable<T>(props: DataTableProps<T>) {
                         className="gw-card-body"
                         onClick={() => onRowActivate(row.original)}
                       >
-                        {cardBody(row.original)}
+                        <span className="gw-card-content" data-part="card-content">
+                          {cardBody(row.original)}
+                        </span>
                         <ic.chevronNext className="gw-icon gw-flip gw-card-chevron" aria-hidden="true" />
                       </button>
                     ) : (
-                      <div className="gw-card-body">{cardBody(row.original)}</div>
+                      <div className="gw-card-body">
+                        <span className="gw-card-content" data-part="card-content">
+                          {cardBody(row.original)}
+                        </span>
+                      </div>
                     )}
-                    {rowActions && <div className="gw-card-actions">{rowActions(row.original)}</div>}
+                    {rowActions && cardActions && (
+                      <div className="gw-card-actions">{rowActions(row.original)}</div>
+                    )}
                   </li>
                 );
               })}

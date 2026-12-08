@@ -110,6 +110,23 @@ describe("styles.css", () => {
     expect(style(city).fontFamily).toContain("system-ui");
   });
 
+  it("gives card content, built-in or custom, the card's spare width", () => {
+    sheet(CSS);
+    render(
+      <DataTable
+        caption="Orders"
+        columns={ORDER_COLUMNS}
+        rows={makeOrders(1)}
+        getRowId={getId}
+        layout="cards"
+        card={(o) => <span>{o.customer}</span>}
+      />,
+    );
+    const slot = document.querySelector('[data-part="card-content"]') as HTMLElement;
+    expect(style(slot).flexGrow).toBe("1");
+    expect(style(slot).minInlineSize).toBe("0px");
+  });
+
   it("draws the checkbox from tokens, in light and dark", () => {
     sheet(CSS);
     render(

@@ -718,12 +718,17 @@
 :where(.gw-card-select + .gw-card-body) {
   padding-inline-start: 0;
 }
+/* Whatever the card shows, the built-in body or your own card, takes the spare width. */
+:where(.gw-card-content) {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-inline-size: 0;
+}
 :where(.gw-card-body-inner) {
   display: flex;
   flex-direction: column;
   gap: 0.125rem;
-  flex: 1;
-  min-inline-size: 0;
 }
 :where(.gw-card-head) {
   display: flex;
